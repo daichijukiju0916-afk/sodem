@@ -447,8 +447,14 @@
         { id: "cs", name: "チェコ語", flag: "🇨🇿", bcp47: "cs-CZ" }
       ];
 
+      // 不明・未記録データを勝手にベトナム語へフォールバックさせない
       function getLanguageMeta(langId) {
-        return TUFS_LANGUAGES.find(l => l.id === langId) || TUFS_LANGUAGES[0];
+        return TUFS_LANGUAGES.find(l => l.id === langId) || {
+          id: "unknown",
+          name: "旧記録（言語未登録）",
+          flag: "🌐",
+          bcp47: "ja-JP"
+        };
       }
 
       // --- ベトナム語 ---
@@ -1319,6 +1325,32 @@
           .replace(/"/g, "&quot;");
       }
 
+      // サーバーデータとローカルデータの表記揺れ・欠損を安全に正規化
+      function normalizeScoreItem(raw, localScores) {
+        const localMatch = localScores.find(l =>
+          l.player_name === raw.player_name &&
+          Number(l.correct_count) === Number(raw.correct_count) &&
+          Number(l.max_digits) === Number(raw.max_digits)
+        );
+
+        const lang = raw.language || raw.lang || localMatch?.language || (raw.dialect ? "vi" : "unknown");
+        const mode = raw.game_mode || raw.mode || localMatch?.game_mode || "normal";
+        const dialect = raw.dialect || localMatch?.dialect || null;
+
+        const rawAvg = raw.avg_time ?? raw.average_time ?? raw.avgTime ?? raw.time ?? localMatch?.avg_time;
+        const parsedAvg = (rawAvg !== null && rawAvg !== undefined && rawAvg !== "") ? Number(rawAvg) : NaN;
+
+        return {
+          player_name: raw.player_name || "名無し外大生",
+          game_mode: mode,
+          language: lang,
+          dialect: dialect,
+          correct_count: Number(raw.correct_count) || 0,
+          max_digits: Number(raw.max_digits) || 0,
+          avg_time: Number.isFinite(parsedAvg) ? parsedAvg : null
+        };
+      }
+
       async function saveScore(record) {
         const statusEl = document.getElementById("saveStatusText");
         statusEl.textContent = "ランキングに登録中...";
@@ -1350,18 +1382,25 @@
         const filterVal = document.getElementById("rankFilterSelect").value;
         listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>';
 
-        let scores = [];
+        const localScores = JSON.parse(localStorage.getItem(STORAGE_KEY_SCORES) || "[]");
+        let rawScores = [];
+
         try {
           const params = new URLSearchParams({ game_mode: state.rankViewMode, filter: filterVal });
           const res = await fetch(`/scores?${params.toString()}`, { headers: { "Accept": "application/json" } });
-          if (res.ok) scores = await res.json();
-          else throw new Error("fallback");
+          if (res.ok) {
+            rawScores = await res.json();
+          } else {
+            throw new Error("fallback");
+          }
         } catch (_) {
-          scores = JSON.parse(localStorage.getItem(STORAGE_KEY_SCORES) || "[]");
+          rawScores = localScores;
         }
 
-        const filtered = scores.filter(s => {
-          if ((s.game_mode || "normal") !== state.rankViewMode) return false;
+        const normalized = rawScores.map(item => normalizeScoreItem(item, localScores));
+
+        const filtered = normalized.filter(s => {
+          if (s.game_mode !== state.rankViewMode) return false;
           if (filterVal === "all") return true;
           if (filterVal === "vi-all") return s.language === "vi";
           if (filterVal === "vi-north") return s.language === "vi" && s.dialect === "north";
@@ -1370,7 +1409,12 @@
           return s.language === filterVal;
         });
 
-        filtered.sort((a, b) => (b.correct_count !== a.correct_count) ? (b.correct_count - a.correct_count) : (a.avg_time - b.avg_time));
+        filtered.sort((a, b) => {
+          if (b.correct_count !== a.correct_count) return b.correct_count - a.correct_count;
+          const timeA = a.avg_time !== null ? a.avg_time : Infinity;
+          const timeB = b.avg_time !== null ? b.avg_time : Infinity;
+          return timeA - timeB;
+        });
 
         if (filtered.length === 0) {
           listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">まだ記録がありません。最初の挑戦者になろう！</p>';
@@ -1385,6 +1429,8 @@
             const dLabel = item.dialect === "north" ? "北部" : item.dialect === "south" ? "南部" : "MIX";
             dialectTag = `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded ml-1">${dLabel}</span>`;
           }
+          const avgDisplay = item.avg_time !== null ? `平均 ${item.avg_time.toFixed(2)}s` : "平均 ---";
+
           return `
             <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0">
@@ -1396,7 +1442,7 @@
               </div>
               <div class="text-right shrink-0 font-mono-num">
                 <div class="font-black text-red-600">${item.correct_count}問 <span class="text-slate-600 font-bold">(${item.max_digits}桁)</span></div>
-                <div class="text-[11px] text-slate-400">平均 ${Number(item.avg_time).toFixed(2)}s</div>
+                <div class="text-[11px] text-slate-400">${avgDisplay}</div>
               </div>
             </div>
           `;
