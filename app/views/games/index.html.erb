@@ -13,25 +13,19 @@
       background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #ffedd5 100%);
       min-height: 100vh;
     }
-    .font-mono-num {
-      font-variant-numeric: tabular-nums;
-    }
+    .font-mono-num { font-variant-numeric: tabular-nums; }
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-6px); }
       75% { transform: translateX(6px); }
     }
-    .animate-shake {
-      animation: shake 0.3s ease-in-out;
-    }
+    .animate-shake { animation: shake 0.3s ease-in-out; }
     @keyframes pulse-ring {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(218, 37, 29, 0.5); }
       70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(218, 37, 29, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(218, 37, 29, 0); }
     }
-    .speaking-pulse {
-      animation: pulse-ring 1.2s infinite;
-    }
+    .speaking-pulse { animation: pulse-ring 1.2s infinite; }
   </style>
 </head>
 <body class="text-slate-800 flex flex-col items-center justify-center p-4">
@@ -43,33 +37,77 @@
         <span id="headerFlag" class="text-2xl">🇻🇳</span>
         <div>
           <h1 class="text-xl font-extrabold tracking-tight leading-none">Số Đếm! <span class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-md ml-1">外大28言語版</span></h1>
-          <p class="text-xs text-amber-100 mt-0.5">1問1発勝負・3問ミスで失格</p>
+          <p id="headerSubtitle" class="text-xs text-amber-100 mt-0.5">最大100桁・数字リスニング＆タイピング</p>
         </div>
       </div>
-      <div id="voiceStatusBadge" class="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">
-        音声確認中...
-      </div>
+      <div id="voiceStatusBadge" class="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">音声確認中...</div>
     </header>
 
     <!-- ① スタート画面 -->
     <section id="screenStart" class="p-6 md:p-8 space-y-5">
-      <div class="text-center space-y-1.5">
-        <h2 class="text-2xl font-black text-slate-800">聞き取って、素早く打ち込め！</h2>
-        <p class="text-xs md:text-sm text-slate-600">
-          1桁からスタートし、1問ごとに桁数アップ。<br>
-          <span class="font-bold text-slate-800">やり直しなしの一発勝負</span> ／ <span class="font-bold text-red-600">3問ミスで失格</span>！
-        </p>
+      <!-- ゲームモード選択（3モード） -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-600">ゲームモードを選択</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-gmode="normal"
+            class="gmode-btn active p-2.5 rounded-2xl border-2 border-red-600 bg-red-600 text-white text-center transition">
+            <div class="text-base">🔥</div>
+            <div class="font-black text-xs md:text-sm">通常モード</div>
+            <div class="text-[10px] opacity-90">3ミス失格・順位登録</div>
+          </button>
+          <button type="button" data-gmode="sudden"
+            class="gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-purple-400 text-center transition">
+            <div class="text-base">⚡</div>
+            <div class="font-black text-xs md:text-sm">一発勝負</div>
+            <div class="text-[10px] text-slate-500">1ミス即失格・専用順位</div>
+          </button>
+          <button type="button" data-gmode="practice"
+            class="gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-emerald-400 text-center transition">
+            <div class="text-base">🎯</div>
+            <div class="font-black text-xs md:text-sm">練習モード</div>
+            <div class="text-[10px] text-slate-500">桁数自由・無制限練習</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 練習モード専用オプション -->
+      <div id="practiceOptionsBox" class="hidden bg-emerald-50/90 p-4 rounded-2xl border border-emerald-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-emerald-800">🎯 練習モード設定（ランキング対象外）</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">開始桁数 (1〜100)</label>
+            <input id="practiceMinDigits" type="number" min="1" max="100" value="3"
+              class="w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-white font-mono-num font-bold text-slate-800">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">最大桁数 (1〜100)</label>
+            <input id="practiceMaxDigits" type="number" min="1" max="100" value="6"
+              class="w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-white font-mono-num font-bold text-slate-800">
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+          <label class="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+            <input id="practiceStepUp" type="checkbox" checked class="rounded text-emerald-600">
+            1問ごとに桁数を増やす（OFFで範囲内ランダム）
+          </label>
+          <label id="practiceScriptOption" class="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+            <input id="practiceShowScript" type="checkbox" class="rounded text-emerald-600">
+            ベトナム語表記（カンペ）表示
+          </label>
+        </div>
       </div>
 
       <!-- プレイヤー名 & 言語設定 -->
-      <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/60 space-y-4">
-        <div>
+      <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/60 space-y-3.5">
+        <div id="playerNameBox">
           <label class="block text-xs font-bold text-slate-600 mb-1">プレイヤー名（ランキング用）</label>
           <input id="playerNameInput" type="text" maxlength="16" placeholder="例: 外大太郎 / Hà Nội"
             class="w-full px-4 py-2 rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 font-bold text-slate-800 text-sm">
         </div>
 
-        <!-- 専攻言語選択（外大28言語をHTMLに直接記述） -->
+        <!-- 専攻言語選択（外大28言語） -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <label for="languageSelect" class="text-xs font-bold text-slate-600">専攻言語（東京外国語大学 全28専攻）</label>
@@ -117,7 +155,6 @@
             </optgroup>
           </select>
 
-          <!-- クイック選択ショートカット -->
           <div class="flex flex-wrap gap-1.5 pt-0.5">
             <button type="button" data-quick-lang="vi" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white">🇻🇳 ベトナム語</button>
             <button type="button" data-quick-lang="en" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇬🇧 英語</button>
@@ -133,7 +170,7 @@
         <!-- ベトナム語専用：方言選択 -->
         <div id="vietnameseDialectBox" class="pt-1">
           <label class="block text-xs font-bold text-slate-600 mb-1.5">ベトナム語 方言モード</label>
-          <div class="grid grid-cols-3 gap-2" id="dialectSelector">
+          <div class="grid grid-cols-3 gap-2">
             <button type="button" data-dialect="north"
               class="dialect-btn active py-2 px-2 rounded-xl border-2 border-red-600 bg-red-600 text-white font-bold text-xs transition">
               🏔️ 北部<span class="block text-[10px] font-normal opacity-90">ハノイ (nghìn/linh)</span>
@@ -170,7 +207,7 @@
       <!-- スタートボタン -->
       <button id="startGameBtn"
         class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition">
-        ゲームスタート！
+        🔥 通常モードをスタート！
       </button>
 
       <!-- タブ切替（ランキング / ベトナム語聴き比べ図鑑） -->
@@ -184,8 +221,19 @@
           </button>
         </div>
 
-        <!-- ランキングパネル -->
+        <!-- ランキングパネル（通常 / 一発勝負 独立切替） -->
         <div id="panelRanking" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="rankModeNormalBtn"
+              class="py-1.5 rounded-lg text-xs font-black bg-white text-red-600 shadow-sm transition">
+              🔥 通常ランキング（3ミス制）
+            </button>
+            <button type="button" id="rankModeSuddenBtn"
+              class="py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+              ⚡ 一発勝負ランキング（即失格）
+            </button>
+          </div>
+
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-500">部門絞り込み:</span>
             <select id="rankFilterSelect" class="text-xs font-bold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none appearance-auto">
@@ -240,7 +288,6 @@
               <button type="button" onclick="playViCompare(1000, 'south')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold hover:bg-emerald-200">🔊 南部</button>
             </div>
           </div>
-
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
             <div>
               <span class="font-black text-sm text-slate-800">105</span>
@@ -251,7 +298,6 @@
               <button type="button" onclick="playViCompare(105, 'south')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold hover:bg-emerald-200">🔊 南部</button>
             </div>
           </div>
-
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
             <div>
               <span class="font-black text-sm text-slate-800">25</span>
@@ -271,16 +317,13 @@
       <!-- ステータスバー -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 px-4 py-2.5 rounded-2xl">
         <div class="flex items-center gap-2">
-          <span id="stageBadge" class="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full">
-            第1問（1桁）
-          </span>
-          <span id="currentLangBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
-            🇻🇳 ベトナム語 (北部)
-          </span>
+          <span id="stageBadge" class="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full">第1問（1桁）</span>
+          <span id="currentLangBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">🇻🇳 ベトナム語</span>
         </div>
         <div class="flex items-center gap-3">
-          <div id="livesDisplay" class="text-base tracking-wider" title="残りライフ（3問ミスで失格）">❤️❤️❤️</div>
+          <div id="livesDisplay" class="text-sm font-bold tracking-wider">❤️❤️❤️</div>
           <div id="liveTimer" class="font-mono-num font-black text-slate-700 text-base w-14 text-right">0.00s</div>
+          <button id="quitPracticeBtn" type="button" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700">終了</button>
         </div>
       </div>
 
@@ -291,6 +334,8 @@
           <span class="text-3xl">🔊</span>
           <span class="text-[10px] font-bold mt-0.5">再再生 [R]</span>
         </button>
+        <!-- 練習モード用カンペ表示欄 -->
+        <div id="practiceScriptDisplay" class="hidden w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center text-xs font-bold text-emerald-900 break-words"></div>
         <p class="text-[11px] font-bold text-slate-400">
           キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 /
           <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 /
@@ -299,17 +344,21 @@
       </div>
 
       <!-- 入力ディスプレイ -->
-      <div id="inputBoxWrapper" class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-1 shadow-inner">
-        <div class="flex justify-between items-center text-[11px] text-slate-400 px-1">
-          <span>入力中: <strong id="typedLength" class="text-amber-400">0</strong> / <span id="targetLength">1</span> 桁</span>
-          <span id="formattedPreview" class="font-mono-num text-slate-300">---</span>
+      <div id="inputBoxWrapper" class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-1.5 shadow-inner">
+        <div class="flex justify-between items-start gap-2 text-[11px] text-slate-400 px-1">
+          <span class="shrink-0">入力中: <strong id="typedLength" class="text-amber-400">0</strong> / <span id="targetLength">1</span> 桁</span>
+          <span id="formattedPreview" class="font-mono-num text-slate-300 break-all text-right">---</span>
         </div>
         <input id="answerInput" type="text" inputmode="numeric" autocomplete="off" placeholder="数字を入力"
           class="w-full bg-transparent text-center text-3xl md:text-4xl font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600">
       </div>
 
       <!-- フィードバック表示エリア -->
-      <div id="feedbackBanner" class="hidden rounded-xl p-3 text-center text-sm font-bold"></div>
+      <div id="feedbackBanner" class="hidden rounded-xl p-3 text-center text-sm font-bold break-all"></div>
+      <button id="practiceNextBtn" type="button"
+        class="hidden w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow">
+        次の練習問題へ ➔ [Enter]
+      </button>
 
       <!-- 画面内テンキー -->
       <div class="grid grid-cols-3 gap-2 pt-1 select-none">
@@ -331,12 +380,11 @@
     <!-- ③ リザルト画面 -->
     <section id="screenResult" class="hidden p-6 md:p-8 space-y-5">
       <div class="text-center space-y-1">
-        <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black">DISQUALIFIED（3問ミスで失格）</span>
+        <span id="resultModeBadge" class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black">DISQUALIFIED</span>
         <h2 class="text-2xl font-black text-slate-800 pt-1">チャレンジ結果</h2>
         <p id="resultLangSubtitle" class="text-xs font-bold text-slate-500"></p>
       </div>
 
-      <!-- スコアサマリー -->
       <div class="grid grid-cols-3 gap-3 text-center">
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
           <div class="text-xs font-bold text-slate-500">正解数</div>
@@ -354,13 +402,11 @@
 
       <p id="saveStatusText" class="text-center text-xs font-bold text-emerald-600"></p>
 
-      <!-- 全問レビュー -->
       <div class="space-y-2">
         <h3 class="text-xs font-bold text-slate-600">全問レビュー（タップで音声を再確認できます）</h3>
         <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- アクションボタン -->
       <div class="grid grid-cols-2 gap-3 pt-1">
         <button id="backToTitleBtn" type="button"
           class="py-3.5 rounded-2xl border-2 border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition">
@@ -414,29 +460,22 @@
     }
 
     // ==========================================
-    // 2. ベトナム語数値変換エンジン（1〜15桁・北部/南部対応）
+    // 2. ベトナム語数値変換エンジン（1〜100桁）
     // ==========================================
     const DIGITS_VI = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
     function readThreeDigitsVi(numStr, hasHigherBlocks, dialect) {
       const n = numStr.padStart(3, "0");
-      const h = parseInt(n[0], 10);
-      const t = parseInt(n[1], 10);
-      const u = parseInt(n[2], 10);
+      const h = parseInt(n[0], 10), t = parseInt(n[1], 10), u = parseInt(n[2], 10);
       if (h === 0 && t === 0 && u === 0) return "";
 
       const parts = [];
       const isNorth = dialect === "north";
-
-      if (h > 0 || hasHigherBlocks) {
-        parts.push(DIGITS_VI[h] + " trăm");
-      }
+      if (h > 0 || hasHigherBlocks) parts.push(DIGITS_VI[h] + " trăm");
 
       if (t === 0) {
         if (u > 0) {
-          if (h > 0 || hasHigherBlocks) {
-            parts.push(isNorth ? "linh" : "lẻ");
-          }
+          if (h > 0 || hasHigherBlocks) parts.push(isNorth ? "linh" : "lẻ");
           parts.push(DIGITS_VI[u]);
         }
       } else if (t === 1) {
@@ -444,47 +483,48 @@
         if (u === 5) parts.push("lăm");
         else if (u > 0) parts.push(DIGITS_VI[u]);
       } else {
-        if (isNorth) {
-          parts.push(DIGITS_VI[t] + " mươi");
-        } else {
-          parts.push(u === 0 ? DIGITS_VI[t] + " mươi" : DIGITS_VI[t]);
-        }
+        parts.push(isNorth ? (DIGITS_VI[t] + " mươi") : (u === 0 ? DIGITS_VI[t] + " mươi" : DIGITS_VI[t]));
         if (u === 1) parts.push("mốt");
         else if (u === 4) parts.push("tư");
         else if (u === 5) parts.push("lăm");
         else if (u > 0) parts.push(DIGITS_VI[u]);
       }
+      return parts.join(" ");
+    }
 
+    function readUnderBillionVi(numStr, hasHigherPeriod, dialect) {
+      const clean = numStr.replace(/^0+/, "");
+      if (!clean) return "";
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 3) {
+        blocks.unshift(clean.slice(Math.max(0, i - 3), i));
+      }
+      const unitNames = dialect === "north" ? ["", "nghìn", "triệu"] : ["", "ngàn", "triệu"];
+      const parts = [];
+      blocks.forEach((blk, idx) => {
+        const powerIdx = blocks.length - 1 - idx;
+        if (parseInt(blk, 10) === 0) return;
+        const text = readThreeDigitsVi(blk, hasHigherPeriod || idx > 0, dialect);
+        const unit = unitNames[powerIdx] || "";
+        parts.push(unit ? `${text} ${unit}` : text);
+      });
       return parts.join(" ");
     }
 
     function numberToVietnamese(numStr, dialect = "north") {
       const clean = numStr.replace(/^0+/, "") || "0";
       if (clean === "0") return "không";
-
-      const blocks = [];
-      for (let i = clean.length; i > 0; i -= 3) {
-        blocks.unshift(clean.slice(Math.max(0, i - 3), i));
+      const periods = [];
+      for (let i = clean.length; i > 0; i -= 9) {
+        periods.unshift(clean.slice(Math.max(0, i - 9), i));
       }
-
-      const unitNames = dialect === "north"
-        ? ["", "nghìn", "triệu", "tỷ", "nghìn tỷ"]
-        : ["", "ngàn", "triệu", "tỷ", "ngàn tỷ"];
-
       const resultParts = [];
-      const totalBlocks = blocks.length;
-
-      blocks.forEach((blk, idx) => {
-        const powerIdx = totalBlocks - 1 - idx;
-        const val = parseInt(blk, 10);
-        if (val === 0) return;
-
-        const hasHigher = idx > 0;
-        const text = readThreeDigitsVi(blk, hasHigher, dialect);
-        const unit = unitNames[powerIdx] || "";
-        resultParts.push(unit ? `${text} ${unit}` : text);
+      periods.forEach((periodStr, idx) => {
+        if (/^0+$/.test(periodStr)) return;
+        const billionPower = periods.length - 1 - idx;
+        const chunkText = readUnderBillionVi(periodStr, idx > 0, dialect);
+        resultParts.push(chunkText + (billionPower > 0 ? " tỷ".repeat(billionPower) : ""));
       });
-
       return resultParts.join(" ").trim();
     }
 
@@ -510,6 +550,7 @@
       document.getElementById("langCodeTag").textContent = langMeta.bcp47;
 
       document.getElementById("vietnameseDialectBox").classList.toggle("hidden", selectedLangId !== "vi");
+      document.getElementById("practiceScriptOption").classList.toggle("hidden", selectedLangId !== "vi");
 
       document.querySelectorAll(".quick-lang-btn").forEach(btn => {
         const active = btn.dataset.quickLang === selectedLangId;
@@ -548,9 +589,7 @@
       window.speechSynthesis.cancel();
 
       const langMeta = getLanguageMeta(langId);
-      const speechText = langId === "vi"
-        ? numberToVietnamese(numStr, viDialect)
-        : String(numStr);
+      const speechText = langId === "vi" ? numberToVietnamese(numStr, viDialect) : String(numStr);
 
       const utter = new SpeechSynthesisUtterance(speechText);
       utter.lang = langMeta.bcp47;
@@ -558,11 +597,9 @@
 
       const matchedVoices = findVoicesForLang(langMeta.bcp47);
       if (matchedVoices.length > 0) {
-        if (langId === "vi" && viDialect === "south" && matchedVoices.length > 1) {
-          utter.voice = matchedVoices[1];
-        } else {
-          utter.voice = matchedVoices[0];
-        }
+        utter.voice = (langId === "vi" && viDialect === "south" && matchedVoices.length > 1)
+          ? matchedVoices[1]
+          : matchedVoices[0];
       }
 
       const replayBtn = document.getElementById("replayBtn");
@@ -573,36 +610,41 @@
       window.speechSynthesis.speak(utter);
     }
 
-    window.playViCompare = function(num, dialect) {
-      speakNumber(String(num), "vi", dialect);
-    };
-
-    window.playReviewAudio = function(numStr, langId, viDialect) {
-      speakNumber(String(numStr), langId, viDialect || "north");
-    };
+    window.playViCompare = (num, dialect) => speakNumber(String(num), "vi", dialect);
+    window.playReviewAudio = (numStr, langId, viDialect) => speakNumber(String(numStr), langId, viDialect || "north");
 
     // ==========================================
-    // 4. ゲーム状態管理（1問1発勝負・3問ミスで失格）
+    // 4. ゲーム状態管理（通常 / 一発勝負 / 練習）
     // ==========================================
-    const MAX_FAILED_QUESTIONS = 3;
-    const MAX_DIGITS = 15;
+    const MAX_DIGITS = 100;
 
-    let selectedViDialectMode = "north"; // 'north' | 'south' | 'mix'
+    let selectedGameMode = "normal"; // 'normal' | 'sudden' | 'practice'
+    let selectedViDialectMode = "north";
+    let rankingTabGameMode = "normal"; // 'normal' | 'sudden'
+
     let currentQuestion = 1;
-    let failedQuestions = 0; // 失格カウント（3になったらゲームオーバー）
+    let failedQuestions = 0;
     let currentTargetNumber = "";
     let currentQuestionDialect = "north";
     let questionStartTime = 0;
     let timerInterval = null;
     let isTransitioning = false;
+    let waitingPracticeNext = false;
     let history = [];
+
+    // 練習モード設定
+    let practiceConfig = { minDigits: 3, maxDigits: 6, stepUp: true, showScript: false };
+
+    function getAllowedFails() {
+      if (selectedGameMode === "sudden") return 1;
+      if (selectedGameMode === "normal") return 3;
+      return Infinity;
+    }
 
     function generateRandomNumberString(digits) {
       const first = Math.floor(Math.random() * 9) + 1;
       let str = String(first);
-      for (let i = 1; i < digits; i++) {
-        str += String(Math.floor(Math.random() * 10));
-      }
+      for (let i = 1; i < digits; i++) str += String(Math.floor(Math.random() * 10));
       return str;
     }
 
@@ -612,9 +654,16 @@
     }
 
     function updateLivesUI() {
-      const remaining = Math.max(0, MAX_FAILED_QUESTIONS - failedQuestions);
-      const hearts = "❤️".repeat(remaining) + "🖤".repeat(failedQuestions);
-      document.getElementById("livesDisplay").textContent = hearts;
+      const livesEl = document.getElementById("livesDisplay");
+      if (selectedGameMode === "practice") {
+        livesEl.textContent = "🎯 練習中";
+        livesEl.className = "text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        return;
+      }
+      livesEl.className = "text-sm font-bold tracking-wider";
+      const maxFails = getAllowedFails();
+      const remaining = Math.max(0, maxFails - failedQuestions);
+      livesEl.textContent = "❤️".repeat(remaining) + "🖤".repeat(failedQuestions);
     }
 
     function startTimer() {
@@ -643,26 +692,86 @@
       speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
     }
 
+    function updateGameModeUI() {
+      document.querySelectorAll(".gmode-btn").forEach(btn => {
+        const mode = btn.dataset.gmode;
+        const active = mode === selectedGameMode;
+        if (!active) {
+          btn.className = "gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-amber-400 text-center transition";
+          btn.querySelector("div:last-child").className = "text-[10px] text-slate-500";
+        } else if (mode === "normal") {
+          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-red-600 bg-red-600 text-white text-center transition";
+          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
+        } else if (mode === "sudden") {
+          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-purple-700 bg-purple-700 text-white text-center transition";
+          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
+        } else {
+          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-center transition";
+          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
+        }
+      });
+
+      const isPractice = selectedGameMode === "practice";
+      document.getElementById("practiceOptionsBox").classList.toggle("hidden", !isPractice);
+      document.getElementById("playerNameBox").classList.toggle("hidden", isPractice);
+
+      const startBtn = document.getElementById("startGameBtn");
+      if (selectedGameMode === "normal") {
+        startBtn.textContent = "🔥 通常モードをスタート！";
+        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition";
+      } else if (selectedGameMode === "sudden") {
+        startBtn.textContent = "⚡ 一発勝負をスタート！（1ミス即終了）";
+        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-black text-lg shadow-lg shadow-purple-500/30 active:scale-[0.99] transition";
+      } else {
+        startBtn.textContent = "🎯 練習モードをスタート！";
+        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-black text-lg shadow-lg shadow-emerald-500/30 active:scale-[0.99] transition";
+      }
+    }
+
     function startGame() {
       const nameInput = document.getElementById("playerNameInput").value.trim();
-      if (nameInput) {
-        localStorage.setItem("sodem_player_name", nameInput);
+      if (nameInput) localStorage.setItem("sodem_player_name", nameInput);
+
+      if (selectedGameMode === "practice") {
+        let minD = Math.max(1, Math.min(100, parseInt(document.getElementById("practiceMinDigits").value, 10) || 1));
+        let maxD = Math.max(1, Math.min(100, parseInt(document.getElementById("practiceMaxDigits").value, 10) || 6));
+        if (minD > maxD) [minD, maxD] = [maxD, minD];
+        practiceConfig = {
+          minDigits: minD,
+          maxDigits: maxD,
+          stepUp: document.getElementById("practiceStepUp").checked,
+          showScript: document.getElementById("practiceShowScript").checked
+        };
       }
 
       currentQuestion = 1;
       failedQuestions = 0;
       history = [];
       isTransitioning = false;
+      waitingPracticeNext = false;
 
+      document.getElementById("quitPracticeBtn").classList.toggle("hidden", selectedGameMode !== "practice");
       updateLivesUI();
       switchScreen("screenPlay");
       nextQuestion();
     }
 
+    function getQuestionDigits(qNum) {
+      if (selectedGameMode !== "practice") {
+        return Math.min(qNum, MAX_DIGITS);
+      }
+      if (practiceConfig.stepUp) {
+        return Math.min(practiceConfig.minDigits + (qNum - 1), practiceConfig.maxDigits);
+      }
+      return Math.floor(Math.random() * (practiceConfig.maxDigits - practiceConfig.minDigits + 1)) + practiceConfig.minDigits;
+    }
+
     function nextQuestion() {
       isTransitioning = false;
+      waitingPracticeNext = false;
+      document.getElementById("practiceNextBtn").classList.add("hidden");
 
-      const digits = Math.min(currentQuestion, MAX_DIGITS);
+      const digits = getQuestionDigits(currentQuestion);
       currentTargetNumber = generateRandomNumberString(digits);
 
       if (selectedLangId === "vi") {
@@ -674,7 +783,13 @@
       }
 
       const langMeta = getLanguageMeta(selectedLangId);
-      document.getElementById("stageBadge").textContent = `第${currentQuestion}問（${digits}桁）`;
+      const stageBadge = document.getElementById("stageBadge");
+      stageBadge.textContent = `第${currentQuestion}問（${digits}桁）`;
+      stageBadge.className = selectedGameMode === "sudden"
+        ? "bg-purple-700 text-white text-xs font-black px-3 py-1 rounded-full"
+        : selectedGameMode === "practice"
+          ? "bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full"
+          : "bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full";
 
       const langBadge = document.getElementById("currentLangBadge");
       if (selectedLangId === "vi") {
@@ -684,13 +799,23 @@
         langBadge.textContent = `${langMeta.flag} ${langMeta.name}`;
       }
 
+      // 練習モード時のカンペ表示
+      const scriptEl = document.getElementById("practiceScriptDisplay");
+      if (selectedGameMode === "practice" && selectedLangId === "vi" && practiceConfig.showScript) {
+        scriptEl.textContent = `📝 読み上げ: ${numberToVietnamese(currentTargetNumber, currentQuestionDialect)}`;
+        scriptEl.classList.remove("hidden");
+      } else {
+        scriptEl.classList.add("hidden");
+      }
+
       document.getElementById("targetLength").textContent = digits;
-      document.getElementById("typedLength").textContent = "0";
-      document.getElementById("formattedPreview").textContent = "---";
 
       const input = document.getElementById("answerInput");
-      input.value = "";
       input.disabled = false;
+      input.value = "";
+      input.className = "w-full bg-transparent text-center text-3xl md:text-4xl font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600";
+      document.getElementById("typedLength").textContent = "0";
+      document.getElementById("formattedPreview").textContent = "---";
       input.focus();
 
       document.getElementById("feedbackBanner").classList.add("hidden");
@@ -700,7 +825,13 @@
     }
 
     function submitAnswer() {
+      if (waitingPracticeNext) {
+        currentQuestion++;
+        nextQuestion();
+        return;
+      }
       if (isTransitioning) return;
+
       const input = document.getElementById("answerInput");
       const userVal = input.value.replace(/[^0-9]/g, "");
       if (!userVal) return;
@@ -716,7 +847,7 @@
 
       history.push({
         questionNum: currentQuestion,
-        digits: Math.min(currentQuestion, MAX_DIGITS),
+        digits: currentTargetNumber.length,
         target: currentTargetNumber,
         userAnswer: userVal,
         isCorrect: isCorrect,
@@ -726,46 +857,72 @@
       });
 
       if (isCorrect) {
-        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
+        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 break-all";
         banner.innerHTML = `⭕ 正解！ (${(elapsedMs / 1000).toFixed(2)}秒) — <span class="font-mono-num">${formatWithCommas(currentTargetNumber)}</span>`;
 
         setTimeout(() => {
           currentQuestion++;
           nextQuestion();
-        }, 1000);
-      } else {
-        failedQuestions++;
-        updateLivesUI();
-
-        const wrapper = document.getElementById("inputBoxWrapper");
-        wrapper.classList.add("animate-shake");
-        setTimeout(() => wrapper.classList.remove("animate-shake"), 350);
-
-        const remaining = MAX_FAILED_QUESTIONS - failedQuestions;
-        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-rose-100 text-rose-800 border border-rose-300";
-        banner.innerHTML = `❌ 不正解（残りライフ ${remaining}）<br>正解: <span class="font-mono-num text-base">${formatWithCommas(currentTargetNumber)}</span>（あなたの入力: ${formatWithCommas(userVal)}）`;
-
-        setTimeout(() => {
-          if (failedQuestions >= MAX_FAILED_QUESTIONS) {
-            finishGame();
-          } else {
-            currentQuestion++;
-            nextQuestion();
-          }
-        }, 1700);
+        }, 950);
+        return;
       }
+
+      // 不正解時の処理
+      const wrapper = document.getElementById("inputBoxWrapper");
+      wrapper.classList.add("animate-shake");
+      setTimeout(() => wrapper.classList.remove("animate-shake"), 350);
+
+      // 練習モードなら失格なし・音声聴き直し＆手動で次へ
+      if (selectedGameMode === "practice") {
+        const viScript = selectedLangId === "vi"
+          ? `<div class="text-xs text-slate-600 mt-1">${numberToVietnamese(currentTargetNumber, currentQuestionDialect)}</div>`
+          : "";
+        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300 break-all";
+        banner.innerHTML = `❌ 不正解（練習モード・無制限）<br>正解: <span class="font-mono-num text-base">${formatWithCommas(currentTargetNumber)}</span><br><span class="text-xs font-normal">（あなたの入力: ${formatWithCommas(userVal)}）</span>${viScript}`;
+        waitingPracticeNext = true;
+        document.getElementById("practiceNextBtn").classList.remove("hidden");
+        return;
+      }
+
+      // 通常 / 一発勝負モード
+      failedQuestions++;
+      updateLivesUI();
+      const maxFails = getAllowedFails();
+      const remaining = maxFails - failedQuestions;
+
+      banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-rose-100 text-rose-800 border border-rose-300 break-all";
+      banner.innerHTML = `❌ 不正解（残りライフ ${remaining}）<br>正解: <span class="font-mono-num">${formatWithCommas(currentTargetNumber)}</span><br><span class="text-xs font-normal">（あなたの入力: ${formatWithCommas(userVal)}）</span>`;
+
+      setTimeout(() => {
+        if (failedQuestions >= maxFails) {
+          finishGame();
+        } else {
+          currentQuestion++;
+          nextQuestion();
+        }
+      }, 1700);
     }
 
     function getCurrentModeCode() {
-      if (selectedLangId === "vi") {
-        return `vi-${selectedViDialectMode}`;
-      }
-      return selectedLangId;
+      return selectedLangId === "vi" ? `vi-${selectedViDialectMode}` : selectedLangId;
     }
 
     async function finishGame() {
+      stopTimer();
       window.speechSynthesis && window.speechSynthesis.cancel();
       switchScreen("screenResult");
+
+      const badge = document.getElementById("resultModeBadge");
+      if (selectedGameMode === "sudden") {
+        badge.textContent = "⚡ 一発勝負モード（1ミス即失格）";
+        badge.className = "inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-black";
+      } else if (selectedGameMode === "practice") {
+        badge.textContent = "🎯 練習モード終了（記録なし）";
+        badge.className = "inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black";
+      } else {
+        badge.textContent = "🔥 通常モード（3ミス失格）";
+        badge.className = "inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black";
+      }
 
       const langMeta = getLanguageMeta(selectedLangId);
       const viModeText = selectedLangId === "vi"
@@ -775,7 +932,9 @@
 
       const correctItems = history.filter(h => h.isCorrect);
       const correctCount = correctItems.length;
-      const maxDigitsReached = history.length > 0 ? history[history.length - 1].digits : 1;
+      const maxDigitsReached = correctCount > 0
+        ? Math.max(...correctItems.map(h => h.digits))
+        : (history.length > 0 ? history[0].digits : 1);
       const avgTimeMs = correctCount > 0
         ? Math.round(correctItems.reduce((acc, cur) => acc + cur.timeMs, 0) / correctCount)
         : 0;
@@ -785,57 +944,63 @@
       document.getElementById("resAvgTime").textContent = correctCount > 0 ? `${(avgTimeMs / 1000).toFixed(2)}s` : "---";
 
       const historyEl = document.getElementById("historyList");
-      historyEl.innerHTML = history.map(item => {
-        const subText = item.langId === "vi"
-          ? `<div class="text-[11px] text-slate-500 truncate">${numberToVietnamese(item.target, item.dialect)}</div>`
-          : "";
-        const dialectTag = item.langId === "vi"
-          ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">${item.dialect === 'north' ? '🏔️北部' : '🌴南部'}</span>`
-          : "";
+      historyEl.innerHTML = history.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-4">回答履歴はありません</p>`
+        : history.map(item => {
+            const subText = item.langId === "vi"
+              ? `<div class="text-[11px] text-slate-500 break-words leading-relaxed mt-0.5">${numberToVietnamese(item.target, item.dialect)}</div>`
+              : "";
+            const dialectTag = item.langId === "vi"
+              ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">${item.dialect === 'north' ? '🏔️北部' : '🌴南部'}</span>`
+              : "";
+            const audioButtons = item.langId === "vi"
+              ? `<div class="flex flex-col gap-1 shrink-0">
+                   <button type="button" onclick="playViCompare('${item.target}', 'north')" class="px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 font-bold text-[11px]">🔊 北部</button>
+                   <button type="button" onclick="playViCompare('${item.target}', 'south')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-[11px]">🔊 南部</button>
+                 </div>`
+              : `<button type="button" onclick="playReviewAudio('${item.target}', '${item.langId}', 'standard')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs shrink-0">🔊 再生</button>`;
 
-        const audioButtons = item.langId === "vi"
-          ? `<div class="flex flex-col gap-1 shrink-0">
-               <button type="button" onclick="playViCompare('${item.target}', 'north')" class="px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 font-bold text-[11px]">🔊 北部</button>
-               <button type="button" onclick="playViCompare('${item.target}', 'south')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-[11px]">🔊 南部</button>
-             </div>`
-          : `<button type="button" onclick="playReviewAudio('${item.target}', '${item.langId}', 'standard')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs shrink-0">🔊 再生</button>`;
-
-        return `
-          <div class="p-3 rounded-xl border ${item.isCorrect ? 'bg-white border-slate-200' : 'bg-rose-50/70 border-rose-200'} flex items-center justify-between gap-2 text-xs">
-            <div class="space-y-0.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span>${item.isCorrect ? '⭕' : '❌'}</span>
-                <span class="font-bold text-slate-700">第${item.questionNum}問 (${item.digits}桁)</span>
-                ${dialectTag}
-                <span class="text-slate-400 font-mono-num">${(item.timeMs / 1000).toFixed(2)}s</span>
+            return `
+              <div class="p-3 rounded-xl border ${item.isCorrect ? 'bg-white border-slate-200' : 'bg-rose-50/70 border-rose-200'} flex items-start justify-between gap-2 text-xs">
+                <div class="space-y-0.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span>${item.isCorrect ? '⭕' : '❌'}</span>
+                    <span class="font-bold text-slate-700">第${item.questionNum}問 (${item.digits}桁)</span>
+                    ${dialectTag}
+                    <span class="text-slate-400 font-mono-num">${(item.timeMs / 1000).toFixed(2)}s</span>
+                  </div>
+                  <div class="font-mono-num font-black text-sm text-slate-800 break-all">
+                    ${formatWithCommas(item.target)}
+                    ${!item.isCorrect ? `<span class="text-rose-600 font-normal text-xs block sm:inline sm:ml-1">(入力: ${formatWithCommas(item.userAnswer)})</span>` : ''}
+                  </div>
+                  ${subText}
+                </div>
+                ${audioButtons}
               </div>
-              <div class="font-mono-num font-black text-sm text-slate-800 truncate">
-                ${formatWithCommas(item.target)}
-                ${!item.isCorrect ? `<span class="text-rose-600 font-normal text-xs ml-1">(入力: ${formatWithCommas(item.userAnswer)})</span>` : ''}
-              </div>
-              ${subText}
-            </div>
-            ${audioButtons}
-          </div>
-        `;
-      }).join("");
+            `;
+          }).join("");
 
+      // ランキング保存（練習モードは保存しない）
       const saveStatus = document.getElementById("saveStatusText");
+      if (selectedGameMode === "practice") {
+        saveStatus.textContent = "🎯 練習モードのためランキングには登録されません";
+        return;
+      }
+
       if (correctCount > 0) {
         const playerName = document.getElementById("playerNameInput").value.trim() || "名無し外大生";
-        saveStatus.textContent = "ランキングに記録中...";
+        const rankLabel = selectedGameMode === "sudden" ? "⚡ 一発勝負ランキング" : "🔥 通常ランキング";
+        saveStatus.textContent = `${rankLabel} に記録中...`;
         try {
           const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
           const res = await fetch("/scores", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF-Token": csrfToken
-            },
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
             body: JSON.stringify({
               score: {
                 player_name: playerName,
                 dialect_mode: getCurrentModeCode(),
+                game_mode: selectedGameMode,
                 correct_count: correctCount,
                 max_digits: maxDigitsReached,
                 avg_time_ms: avgTimeMs
@@ -843,7 +1008,8 @@
             })
           });
           if (res.ok) {
-            saveStatus.textContent = "✨ データベースのランキングに記録しました！";
+            saveStatus.textContent = `✨ ${rankLabel} に記録しました！`;
+            rankingTabGameMode = selectedGameMode;
           } else {
             saveStatus.textContent = "⚠️ 記録の保存に失敗しました";
           }
@@ -856,7 +1022,7 @@
     }
 
     // ==========================================
-    // 5. ランキング表示＆言語ラベル変換
+    // 5. 独立ランキング表示＆タブ管理
     // ==========================================
     function formatModeBadge(modeCode) {
       if (modeCode === "vi-north" || modeCode === "north") return "🇻🇳 ベトナム(北)";
@@ -866,19 +1032,34 @@
       return lang ? `${lang.flag} ${lang.name}` : modeCode;
     }
 
+    function updateRankingTabButtons() {
+      const normalBtn = document.getElementById("rankModeNormalBtn");
+      const suddenBtn = document.getElementById("rankModeSuddenBtn");
+      if (rankingTabGameMode === "sudden") {
+        suddenBtn.className = "py-1.5 rounded-lg text-xs font-black bg-white text-purple-700 shadow-sm transition";
+        normalBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+      } else {
+        normalBtn.className = "py-1.5 rounded-lg text-xs font-black bg-white text-red-600 shadow-sm transition";
+        suddenBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+      }
+    }
+
     async function fetchRankings(filterMode = "all") {
+      updateRankingTabButtons();
       const listEl = document.getElementById("rankingList");
       listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>`;
 
       try {
-        const res = await fetch(`/scores?mode=${encodeURIComponent(filterMode)}`);
+        const res = await fetch(`/scores?game_mode=${encodeURIComponent(rankingTabGameMode)}&mode=${encodeURIComponent(filterMode)}`);
         const data = await res.json();
 
         if (!data || data.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">この部門はまだ記録がありません。最初の挑戦者になろう！</p>`;
+          const title = rankingTabGameMode === "sudden" ? "一発勝負部門" : "通常部門";
+          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">${title}はまだ記録がありません。最初の挑戦者になろう！</p>`;
           return;
         }
 
+        const countColor = rankingTabGameMode === "sudden" ? "text-purple-700" : "text-red-600";
         listEl.innerHTML = data.map((row, i) => {
           const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
           return `
@@ -891,7 +1072,7 @@
                 </span>
               </div>
               <div class="font-mono-num text-right shrink-0">
-                <span class="font-black text-red-600">${row.correct_count}問</span>
+                <span class="font-black ${countColor}">${row.correct_count}問</span>
                 <span class="text-slate-400 text-[11px] ml-1">(${(row.avg_time_ms / 1000).toFixed(2)}s)</span>
               </div>
             </div>
@@ -903,25 +1084,29 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     // ==========================================
-    // 6. イベントリスナー & グローバルキーボード制御
+    // 6. 初期化＆イベントリスナー
     // ==========================================
     function initApp() {
       const savedName = localStorage.getItem("sodem_player_name");
       if (savedName) document.getElementById("playerNameInput").value = savedName;
 
       const savedLang = localStorage.getItem("sodem_selected_lang");
-      if (savedLang && TUFS_LANGUAGES.some(l => l.id === savedLang)) {
-        selectedLangId = savedLang;
-      }
+      if (savedLang && TUFS_LANGUAGES.some(l => l.id === savedLang)) selectedLangId = savedLang;
+
       updateSelectedLanguageUI();
+      updateGameModeUI();
+
+      // ゲームモード切替
+      document.querySelectorAll(".gmode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedGameMode = btn.dataset.gmode;
+          updateGameModeUI();
+        });
+      });
 
       // 言語プルダウン変更
       document.getElementById("languageSelect").addEventListener("change", (e) => {
@@ -967,7 +1152,7 @@
         speakNumber("123", selectedLangId, testDialect);
       });
 
-      // タブ切替
+      // ランキング / 聴き比べ タブ切替
       const tabRank = document.getElementById("tabRankingBtn");
       const tabComp = document.getElementById("tabCompareBtn");
       tabRank.addEventListener("click", () => {
@@ -983,14 +1168,27 @@
         document.getElementById("panelRanking").classList.add("hidden");
       });
 
-      // ランキングフィルタ
+      // ランキング：通常 vs 一発勝負 切替
+      document.getElementById("rankModeNormalBtn").addEventListener("click", () => {
+        rankingTabGameMode = "normal";
+        fetchRankings(document.getElementById("rankFilterSelect").value);
+      });
+      document.getElementById("rankModeSuddenBtn").addEventListener("click", () => {
+        rankingTabGameMode = "sudden";
+        fetchRankings(document.getElementById("rankFilterSelect").value);
+      });
       document.getElementById("rankFilterSelect").addEventListener("change", (e) => {
         fetchRankings(e.target.value);
       });
 
-      // ゲーム開始・再挑戦・タイトル戻り
+      // 開始・再挑戦・練習終了・タイトル戻り
       document.getElementById("startGameBtn").addEventListener("click", startGame);
       document.getElementById("retryGameBtn").addEventListener("click", startGame);
+      document.getElementById("quitPracticeBtn").addEventListener("click", finishGame);
+      document.getElementById("practiceNextBtn").addEventListener("click", () => {
+        currentQuestion++;
+        nextQuestion();
+      });
       document.getElementById("backToTitleBtn").addEventListener("click", () => {
         switchScreen("screenStart");
         fetchRankings(document.getElementById("rankFilterSelect").value);
@@ -999,27 +1197,29 @@
       // 再再生ボタン
       document.getElementById("replayBtn").addEventListener("click", () => {
         speakCurrentNumber();
-        document.getElementById("answerInput").focus();
+        if (!isTransitioning) document.getElementById("answerInput").focus();
       });
 
-      // 入力フィールド制御（3桁カンマ自動フォーマット＋カーソル位置維持）
+      // 3桁カンマ自動フォーマット＋カーソル維持
       const answerInput = document.getElementById("answerInput");
-
       function applyFormattedInput(rawDigits, targetDigitCursor = null) {
         const cleaned = rawDigits.replace(/[^0-9]/g, "");
         const formatted = cleaned ? cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
         answerInput.value = formatted;
 
+        let sizeClass = "text-3xl md:text-4xl";
+        if (cleaned.length > 45) sizeClass = "text-xs md:text-sm";
+        else if (cleaned.length > 26) sizeClass = "text-base md:text-lg";
+        else if (cleaned.length > 14) sizeClass = "text-xl md:text-2xl";
+        answerInput.className = `w-full bg-transparent text-center ${sizeClass} font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600`;
+
         document.getElementById("typedLength").textContent = cleaned.length;
         document.getElementById("formattedPreview").textContent = formatted || "---";
 
         if (targetDigitCursor !== null && document.activeElement === answerInput) {
-          let newPos = 0;
-          let seenDigits = 0;
+          let newPos = 0, seenDigits = 0;
           while (newPos < formatted.length && seenDigits < targetDigitCursor) {
-            if (formatted[newPos] >= "0" && formatted[newPos] <= "9") {
-              seenDigits++;
-            }
+            if (formatted[newPos] >= "0" && formatted[newPos] <= "9") seenDigits++;
             newPos++;
           }
           answerInput.setSelectionRange(newPos, newPos);
@@ -1032,7 +1232,6 @@
         applyFormattedInput(answerInput.value, digitsBeforeCursor);
       });
 
-      // カンマの直後でBackspaceを押したときに手前の数字ごと消せるようにする
       answerInput.addEventListener("keydown", (e) => {
         if (e.key === "Backspace" && answerInput.selectionStart === answerInput.selectionEnd) {
           const pos = answerInput.selectionStart || 0;
@@ -1049,8 +1248,23 @@
       // グローバルキーボード入力
       document.addEventListener("keydown", (e) => {
         const isPlaying = !document.getElementById("screenPlay").classList.contains("hidden");
-        if (!isPlaying || isTransitioning) return;
+        if (!isPlaying) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+          return;
+        }
+
+        if (e.key.toLowerCase() === "r" || e.key === " ") {
+          e.preventDefault();
+          speakCurrentNumber();
+          if (!isTransitioning) answerInput.focus();
+          return;
+        }
+
+        if (isTransitioning) return;
 
         if (e.key >= "0" && e.key <= "9") {
           if (document.activeElement !== answerInput) {
@@ -1076,19 +1290,6 @@
           e.preventDefault();
           applyFormattedInput("", 0);
           answerInput.focus();
-          return;
-        }
-
-        if (e.key === "Enter") {
-          e.preventDefault();
-          submitAnswer();
-          return;
-        }
-
-        if (e.key.toLowerCase() === "r" || e.key === " ") {
-          e.preventDefault();
-          speakCurrentNumber();
-          answerInput.focus();
         }
       });
 
@@ -1110,7 +1311,6 @@
 
       document.getElementById("submitAnswerBtn").addEventListener("click", submitAnswer);
 
-      // 初回ランキング読み込み
       fetchRankings("all");
     }
 
