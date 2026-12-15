@@ -447,7 +447,6 @@
         { id: "cs", name: "チェコ語", flag: "🇨🇿", bcp47: "cs-CZ" }
       ];
 
-      // 不明・未記録データを勝手にベトナム語へフォールバックさせない
       function getLanguageMeta(langId) {
         return TUFS_LANGUAGES.find(l => l.id === langId) || {
           id: "unknown",
@@ -793,8 +792,22 @@
         rankViewMode: "normal"
       };
 
-      // --- Web Speech API ---
+      // --- Web Speech API（発話セッション管理付き） ---
       let availableVoices = [];
+      let currentSpeechSession = 0;
+
+      function setReplayButtonSpeaking(isSpeaking) {
+        const btn = document.getElementById("replayBtn");
+        if (btn) btn.classList.toggle("speaking-pulse", isSpeaking);
+      }
+
+      function stopSpeech() {
+        currentSpeechSession += 1;
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        setReplayButtonSpeaking(false);
+      }
 
       function findBestVoice(bcp47) {
         if (!availableVoices.length) return null;
@@ -860,26 +873,48 @@
 
       function speakText(text, bcp47, rate = 1.0, onStateChange = null) {
         if (!("speechSynthesis" in window)) return;
+        currentSpeechSession += 1;
+        const sessionId = currentSpeechSession;
+
         window.speechSynthesis.cancel();
+        if (onStateChange) onStateChange(false);
+
         const chunks = splitTextForTTS(text, 140);
         const voice = findBestVoice(bcp47);
         let index = 0;
-        if (onStateChange) onStateChange(true);
 
         function speakNextChunk() {
+          if (sessionId !== currentSpeechSession) return;
           if (index >= chunks.length) {
             if (onStateChange) onStateChange(false);
             return;
           }
+          if (onStateChange && index === 0) onStateChange(true);
+
           const utterance = new SpeechSynthesisUtterance(chunks[index]);
           utterance.lang = bcp47;
           utterance.rate = rate;
           if (voice) utterance.voice = voice;
-          utterance.onend = () => { index++; speakNextChunk(); };
-          utterance.onerror = () => { if (onStateChange) onStateChange(false); };
+
+          utterance.onend = () => {
+            if (sessionId !== currentSpeechSession) return;
+            index++;
+            speakNextChunk();
+          };
+          utterance.onerror = () => {
+            if (sessionId !== currentSpeechSession) return;
+            if (onStateChange) onStateChange(false);
+          };
+
           window.speechSynthesis.speak(utterance);
         }
-        speakNextChunk();
+
+        // cancel() 直後の前音声の残骸混入を防ぐためわずかに待機してから開始
+        setTimeout(() => {
+          if (sessionId === currentSpeechSession) {
+            speakNextChunk();
+          }
+        }, 70);
       }
 
       // --- UI制御 ---
@@ -1025,10 +1060,6 @@
       });
 
       // --- ゲーム進行 ---
-      function setReplayButtonSpeaking(isSpeaking) {
-        document.getElementById("replayBtn").classList.toggle("speaking-pulse", isSpeaking);
-      }
-
       function playCurrentQuestionAudio() {
         const meta = getLanguageMeta(state.lang);
         speakText(state.currentScript, meta.bcp47, state.rate, setReplayButtonSpeaking);
@@ -1070,6 +1101,7 @@
       }
 
       function startGame() {
+        stopSpeech();
         const nameVal = document.getElementById("playerNameInput").value.trim();
         if (nameVal) localStorage.setItem(STORAGE_KEY_NAME, nameVal);
 
@@ -1118,6 +1150,7 @@
       }
 
       function nextQuestion() {
+        stopSpeech();
         state.questionIndex += 1;
         state.isAwaitingNextPractice = false;
 
@@ -1172,6 +1205,8 @@
         }
 
         const input = document.getElementById("answerInput");
+        if (input.disabled) return;
+
         const userAnswer = input.value.replace(/[^0-9]/g, "");
         if (!userAnswer) return;
 
@@ -1189,11 +1224,12 @@
           script: state.currentScript
         });
 
+        input.disabled = true;
+
         if (isCorrect) {
           feedback.className = "rounded-xl p-3 text-center text-sm font-bold break-all bg-emerald-100 text-emerald-800 border border-emerald-300";
           feedback.innerHTML = `⭕ 正解！ (${elapsed.toFixed(2)}s)<br><span class="text-xs font-mono-num">${formatThreeDigitGroups(state.currentNumber, ",")}</span>`;
           feedback.classList.remove("hidden");
-          input.disabled = true;
 
           if (state.gameMode === "practice") {
             state.isAwaitingNextPractice = true;
@@ -1212,21 +1248,16 @@
           feedback.classList.remove("hidden");
 
           if (state.gameMode === "practice") {
-            input.disabled = true;
             state.isAwaitingNextPractice = true;
             document.getElementById("practiceNextBtn").classList.remove("hidden");
           } else {
             state.lives -= 1;
             updateLivesUI();
             if (state.lives <= 0) {
-              input.disabled = true;
               setTimeout(() => finishGame("DISQUALIFIED"), 1300);
             } else {
-              input.value = "";
-              updateInputPreview();
-              startQuestionTimer();
-              if (state.gameMode !== "sudden") playCurrentQuestionAudio();
-              input.focus();
+              // 間違えても同じ問題を打ち直す必要はなく、そのまま次の問題へ進む
+              setTimeout(() => { if (state.isPlaying) nextQuestion(); }, 1300);
             }
           }
         }
@@ -1235,7 +1266,7 @@
       function finishGame(reason = "DISQUALIFIED") {
         state.isPlaying = false;
         clearInterval(state.timerInterval);
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        stopSpeech();
 
         const correctItems = state.history.filter(h => h.isCorrect);
         const correctCount = correctItems.length;
@@ -1325,7 +1356,6 @@
           .replace(/"/g, "&quot;");
       }
 
-      // サーバーデータとローカルデータの表記揺れ・欠損を安全に正規化
       function normalizeScoreItem(raw, localScores) {
         const localMatch = localScores.find(l =>
           l.player_name === raw.player_name &&
@@ -1467,6 +1497,7 @@
       document.getElementById("startGameBtn").addEventListener("click", startGame);
       document.getElementById("retryGameBtn").addEventListener("click", startGame);
       document.getElementById("backToTitleBtn").addEventListener("click", () => {
+        stopSpeech();
         showScreen("screenStart");
         loadRankings();
       });
