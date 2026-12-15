@@ -37,7 +37,7 @@
         <span id="headerFlag" class="text-2xl">🇻🇳</span>
         <div>
           <h1 class="text-xl font-extrabold tracking-tight leading-none">Số Đếm! <span class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-md ml-1">外大28言語版</span></h1>
-          <p id="headerSubtitle" class="text-xs text-amber-100 mt-0.5">最大100桁・数字リスニング＆タイピング</p>
+          <p id="headerSubtitle" class="text-xs text-amber-100 mt-0.5">最大100桁（京・垓・無量大数まで単位読み上げ対応）</p>
         </div>
       </div>
       <div id="voiceStatusBadge" class="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">音声確認中...</div>
@@ -83,7 +83,7 @@
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">最大桁数 (1〜100)</label>
-            <input id="practiceMaxDigits" type="number" min="1" max="100" value="6"
+            <input id="practiceMaxDigits" type="number" min="1" max="100" value="20"
               class="w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-white font-mono-num font-bold text-slate-800">
           </div>
         </div>
@@ -94,7 +94,7 @@
           </label>
           <label id="practiceScriptOption" class="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
             <input id="practiceShowScript" type="checkbox" class="rounded text-emerald-600">
-            ベトナム語表記（カンペ）表示
+            読み上げテキスト（カンペ）表示
           </label>
         </div>
       </div>
@@ -157,13 +157,13 @@
 
           <div class="flex flex-wrap gap-1.5 pt-0.5">
             <button type="button" data-quick-lang="vi" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white">🇻🇳 ベトナム語</button>
+            <button type="button" data-quick-lang="ja" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇯🇵 日本語</button>
             <button type="button" data-quick-lang="en" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇬🇧 英語</button>
             <button type="button" data-quick-lang="zh" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇨🇳 中国語</button>
             <button type="button" data-quick-lang="ko" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇰🇷 朝鮮語</button>
             <button type="button" data-quick-lang="fr" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇫🇷 フランス語</button>
             <button type="button" data-quick-lang="es" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇪🇸 スペイン語</button>
             <button type="button" data-quick-lang="ru" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇷🇺 ロシア語</button>
-            <button type="button" data-quick-lang="ar" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇸🇦 アラビア語</button>
           </div>
         </div>
 
@@ -196,7 +196,7 @@
           </div>
           <button type="button" id="testVoiceBtn"
             class="text-xs font-bold text-red-600 hover:text-red-700 bg-white px-3 py-1.5 rounded-lg border border-red-200 shadow-sm active:scale-95 transition">
-            🔊 音声テスト (123)
+            🔊 音声テスト (1京2345兆)
           </button>
         </div>
         <p id="voiceBrowserHint" class="hidden text-[11px] text-amber-800 bg-amber-100/80 px-3 py-1.5 rounded-lg">
@@ -460,8 +460,11 @@
     }
 
     // ==========================================
-    // 2. ベトナム語数値変換エンジン（1〜100桁）
+    // 2. 100桁対応 数値→読み上げテキスト変換エンジン
+    //    （ベトナム語・日本語・中国語・朝鮮語・英語）
     // ==========================================
+
+    // --- 2A. ベトナム語 (nghìn/ngàn, triệu, tỷ...) ---
     const DIGITS_VI = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 
     function readThreeDigitsVi(numStr, hasHigherBlocks, dialect) {
@@ -528,820 +531,1137 @@
       return resultParts.join(" ").trim();
     }
 
-    // ==========================================
-    // 3. 多言語 Web Speech API 音声エンジン
-    // ==========================================
-    let allVoices = [];
-    let speechRate = 1.0;
-    let selectedLangId = "vi";
+    // --- 2B. 日本語 (万・億・兆・京・垓・じょ・穣・溝・澗・正・載・極・恒河沙・阿僧祇・那由他・不可思議・無量大数〜100桁) ---
+    const JA_UNITS = [
+      "", "まん", "おく", "ちょう", "けい", "がい", "じょ", "じょう", "こう",
+      "かん", "せい", "さい", "ごく", "こうがしゃ", "あそうぎ", "なゆた",
+      "ふかしぎ", "むりょうたいすう",
+      "まんむりょうたいすう", "おくむりょうたいすう", "ちょうむりょうたいすう",
+      "けいむりょうたいすう", "がいむりょうたいすう", "じょむりょうたいすう",
+      "じょうむりょうたいすう", "こうむりょうたいすう"
+    ];
 
-    function findVoicesForLang(bcp47) {
-      const prefix = bcp47.split("-")[0].toLowerCase();
-      return allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    const JA_DISPLAY_UNITS = [
+      "", "万", "億", "兆", "京", "垓", "𥝱", "穣", "溝",
+      "澗", "正", "載", "極", "恒河沙", "阿僧祇", "那由他",
+      "不可思議", "無量大数",
+      "万無量大数", "億無量大数", "兆無量大数",
+      "京無量大数", "垓無量大数", "𥝱無量大数",
+      "穣無量大数", "溝無量大数"
+    ];
+
+    function readFourDigitsJa(numStr, isHighestBlock) {
+      const n = numStr.padStart(4, "0");
+      const th = parseInt(n[0], 10);
+      const hu = parseInt(n[1], 10);
+      const te = parseInt(n[2], 10);
+      const on = parseInt(n[3], 10);
+      if (th === 0 && hu === 0 && te === 0 && on === 0) return "";
+
+      const digits = ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+      const parts = [];
+
+      if (th > 0) {
+        if (th === 1) parts.push(isHighestBlock ? "せん" : "いっせん");
+        else if (th === 3) parts.push("さんぜん");
+        else if (th === 8) parts.push("はっせん");
+        else parts.push(digits[th] + "せん");
+      }
+      if (hu > 0) {
+        if (hu === 1) parts.push("ひゃく");
+        else if (hu === 3) parts.push("さんびゃく");
+        else if (hu === 6) parts.push("ろっぴゃく");
+        else if (hu === 8) parts.push("はっぴゃく");
+        else parts.push(digits[hu] + "ひゃく");
+      }
+      if (te > 0) {
+        if (te === 1) parts.push("じゅう");
+        else parts.push(digits[te] + "じゅう");
+      }
+      if (on > 0) {
+        parts.push(digits[on]);
+      }
+      return parts.join("");
     }
 
-    function updateSelectedLanguageUI() {
-      const selectEl = document.getElementById("languageSelect");
-      if (!selectEl) return;
+    function numberToJapanese(numStr) {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "ぜろ";
 
-      const langMeta = getLanguageMeta(selectedLangId);
-      selectEl.value = selectedLangId;
-      document.getElementById("headerFlag").textContent = langMeta.flag;
-      document.getElementById("langCodeTag").textContent = langMeta.bcp47;
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 4) {
+        blocks.unshift(clean.slice(Math.max(0, i - 4), i));
+      }
 
-      document.getElementById("vietnameseDialectBox").classList.toggle("hidden", selectedLangId !== "vi");
-      document.getElementById("practiceScriptOption").classList.toggle("hidden", selectedLangId !== "vi");
+      const parts = [];
+      blocks.forEach((blk, idx) => {
+        const val = parseInt(blk, 10);
+        if (val === 0) return;
+        const unitIdx = blocks.length - 1 - idx;
+        const unit = JA_UNITS[unitIdx] || "";
+        let chunk = readFourDigitsJa(blk, idx === 0);
 
-      document.querySelectorAll(".quick-lang-btn").forEach(btn => {
-        const active = btn.dataset.quickLang === selectedLangId;
-        btn.className = active
-          ? "quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white"
-          : "quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400";
+        // 単位直前の促音便調整（1兆→いっちょう、1京→いっけい 等）
+        if (unit) {
+          if (val === 1 && /^(ちょう|けい|さい|こう|かん|せい|ごく|こうがしゃ|ふかしぎ)/.test(unit)) {
+            chunk = "いっ";
+          } else if (val === 8 && /^(ちょう|けい|さい|こう|かん|せい|ごく|こうがしゃ)/.test(unit)) {
+            chunk = "はっ";
+          } else if (val === 10 && /^(ちょう|けい|さい|こう|かん|せい|ごく|こうがしゃ)/.test(unit)) {
+            chunk = "じゅっ";
+          }
+        }
+        parts.push(chunk + unit);
       });
 
-      const matched = findVoicesForLang(langMeta.bcp47);
+      return parts.join(" ");
+    }
+
+    // 入力プレビュー・履歴用の日本語漢字単位フォーマット
+    function formatJapaneseDisplay(numStr) {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "0";
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 4) {
+        blocks.unshift(clean.slice(Math.max(0, i - 4), i));
+      }
+      const parts = [];
+      blocks.forEach((blk, idx) => {
+        const num = parseInt(blk, 10);
+        if (num === 0) return;
+        const unitIdx = blocks.length - 1 - idx;
+        parts.push(`${num}${JA_DISPLAY_UNITS[unitIdx] || ""}`);
+      });
+      return parts.join("");
+    }
+
+    // --- 2C. 中国語 (万・亿・兆・京・垓〜100桁) ---
+    const ZH_DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    const ZH_UNITS = [
+      "", "万", "亿", "兆", "京", "垓", "秭", "穰", "沟",
+      "涧", "正", "载", "极", "恒河沙", "阿僧祇", "那由他",
+      "不可思议", "无量大数",
+      "万无量大数", "亿无量大数", "兆无量大数",
+      "京无量大数", "垓无量大数", "秭无量大数",
+      "穰无量大数", "沟无量大数"
+    ];
+
+    function readFourDigitsZh(numStr, isHighestBlock) {
+      const n = numStr.padStart(4, "0");
+      const places = ["千", "百", "十", ""];
+      let res = "";
+      let zeroPending = false;
+
+      for (let i = 0; i < 4; i++) {
+        const d = parseInt(n[i], 10);
+        if (d === 0) {
+          if (res.length > 0 || !isHighestBlock) zeroPending = true;
+        } else {
+          if (zeroPending) {
+            res += "零";
+            zeroPending = false;
+          }
+          if (d === 1 && i === 2 && res === "" && isHighestBlock) {
+            res += "十";
+          } else {
+            res += ZH_DIGITS[d] + places[i];
+          }
+        }
+      }
+      return res;
+    }
+
+    function numberToChinese(numStr) {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "零";
+
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 4) {
+        blocks.unshift(clean.slice(Math.max(0, i - 4), i));
+      }
+
+      const parts = [];
+      let prevBlockEndedWithZero = false;
+
+      blocks.forEach((blk, idx) => {
+        const val = parseInt(blk, 10);
+        const unitIdx = blocks.length - 1 - idx;
+        if (val === 0) {
+          prevBlockEndedWithZero = true;
+          return;
+        }
+        let chunk = readFourDigitsZh(blk, idx === 0);
+        if (idx > 0 && (prevBlockEndedWithZero || blk[0] === "0") && !chunk.startsWith("零")) {
+          chunk = "零" + chunk;
+        }
+        parts.push(chunk + (ZH_UNITS[unitIdx] || ""));
+        prevBlockEndedWithZero = (blk[3] === "0");
+      });
+
+      return parts.join(" ");
+    }
+
+    // --- 2D. 朝鮮語 (만・억・조・경・해〜100桁) ---
+    const KO_DIGITS = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+    const KO_UNITS = [
+      "", "만", "억", "조", "경", "해", "자", "양", "구",
+      "간", "정", "재", "극", "항하사", "아승기", "나유타",
+      "불가사의", "무량대수",
+      "만무량대수", "억무량대수", "조무량대수",
+      "경무량대수", "해무량대수", "자무량대수",
+      "양무량대수", "구무량대수"
+    ];
+
+    function readFourDigitsKo(numStr, isUnitOneOmitted) {
+      const n = numStr.padStart(4, "0");
+      const th = parseInt(n[0], 10);
+      const hu = parseInt(n[1], 10);
+      const te = parseInt(n[2], 10);
+      const on = parseInt(n[3], 10);
+      if (th === 0 && hu === 0 && te === 0 && on === 0) return "";
+
+      const parts = [];
+      if (th > 0) parts.push((th === 1 ? "" : KO_DIGITS[th]) + "천");
+      if (hu > 0) parts.push((hu === 1 ? "" : KO_DIGITS[hu]) + "백");
+      if (te > 0) parts.push((te === 1 ? "" : KO_DIGITS[te]) + "십");
+      if (on > 0) {
+        if (!(on === 1 && isUnitOneOmitted && th === 0 && hu === 0 && te === 0)) {
+          parts.push(KO_DIGITS[on]);
+        }
+      }
+      return parts.join("");
+    }
+
+    function numberToKorean(numStr) {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "영";
+
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 4) {
+        blocks.unshift(clean.slice(Math.max(0, i - 4), i));
+      }
+
+      const parts = [];
+      blocks.forEach((blk, idx) => {
+        const val = parseInt(blk, 10);
+        if (val === 0) return;
+        const unitIdx = blocks.length - 1 - idx;
+        // 만(unitIdx===1) 앞의 1만 생략하여 '만'으로 읽음 (억/조 앞은 '일억', '일조')
+        const omitOne = (unitIdx === 1);
+        const chunk = readFourDigitsKo(blk, omitOne);
+        parts.push(chunk + (KO_UNITS[unitIdx] || ""));
+      });
+
+      return parts.join(" ");
+    }
+
+    // --- 2E. 英語 (Short Scale: thousand 〜 duotrigintillion / 100桁対応) ---
+    const EN_ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    const EN_TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+    const EN_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+    const EN_SCALES = [
+      "", "thousand", "million", "billion", "trillion", "quadrillion", "quintillion",
+      "sextillion", "septillion", "octillion", "nonillion", "decillion", "undecillion",
+      "duodecillion", "tredecillion", "quattuordecillion", "quindecillion", "sexdecillion",
+      "septendecillion", "octodecillion", "novemdecillion", "vigintillion", "unvigintillion",
+      "duovigintillion", "trevigintillion", "quattuorvigintillion", "quinvigintillion",
+      "sexvigintillion", "septenvigintillion", "octovigintillion", "novemvigintillion",
+      "trigintillion", "untrigintillion", "duotrigintillion"
+    ];
+
+    function readThreeDigitsEn(numStr) {
+      const n = numStr.padStart(3, "0");
+      const h = parseInt(n[0], 10);
+      const t = parseInt(n[1], 10);
+      const u = parseInt(n[2], 10);
+      const parts = [];
+
+      if (h > 0) parts.push(`${EN_ONES[h]} hundred`);
+      if (t === 1) {
+        parts.push(EN_TEENS[u]);
+      } else {
+        if (t > 1) {
+          parts.push(u > 0 ? `${EN_TENS[t]}-${EN_ONES[u]}` : EN_TENS[t]);
+        } else if (u > 0) {
+          parts.push(EN_ONES[u]);
+        }
+      }
+      return parts.join(" ");
+    }
+
+    function numberToEnglish(numStr) {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "zero";
+
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 3) {
+        blocks.unshift(clean.slice(Math.max(0, i - 3), i));
+      }
+
+      const parts = [];
+      blocks.forEach((blk, idx) => {
+        if (parseInt(blk, 10) === 0) return;
+        const scaleIdx = blocks.length - 1 - idx;
+        const chunk = readThreeDigitsEn(blk);
+        const scale = EN_SCALES[scaleIdx] || "";
+        parts.push(scale ? `${chunk} ${scale}` : chunk);
+      });
+
+      return parts.join(", ");
+    }
+
+    // --- 2F. 統合読み上げテキスト生成（全28言語対応） ---
+    function formatThreeDigitGroups(numStr, separator = " ") {
+      return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+    }
+
+    function buildSpeechScript(numStr, langId, viDialect = "north") {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      switch (langId) {
+        case "vi":
+          return numberToVietnamese(clean, viDialect);
+        case "ja":
+          return numberToJapanese(clean);
+        case "zh":
+          return numberToChinese(clean);
+        case "ko":
+          return numberToKorean(clean);
+        case "en":
+          return numberToEnglish(clean);
+        default:
+          // その他23言語はブラウザのTTSエンジンが自然な位取りで読めるよう桁数に応じて整形
+          if (clean.length <= 15) {
+            return formatThreeDigitGroups(clean, ",");
+          }
+          // 16桁以上はTTSエンジンの上限による棒読み化を防ぐため12桁(兆/Billion)ブロック単位で区切る
+          const chunks = [];
+          for (let i = clean.length; i > 0; i -= 12) {
+            const part = clean.slice(Math.max(0, i - 12), i);
+            chunks.unshift(formatThreeDigitGroups(part, ","));
+          }
+          return chunks.join(" / ");
+      }
+    }
+
+    // ==========================================
+    // 3. Web Speech API（長文分割再生＆音声管理）
+    // ==========================================
+    let availableVoices = [];
+
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = window.speechSynthesis.getVoices();
+      updateVoiceStatusUI();
+    }
+
+    if ("speechSynthesis" in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function findBestVoice(bcp47) {
+      if (!availableVoices.length) return null;
+      const prefix = bcp47.split("-")[0].toLowerCase();
+      return (
+        availableVoices.find(v => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
+        availableVoices.find(v => v.lang.toLowerCase().startsWith(prefix + "-")) ||
+        availableVoices.find(v => v.lang.toLowerCase() === prefix) ||
+        null
+      );
+    }
+
+    function updateVoiceStatusUI() {
       const badge = document.getElementById("voiceStatusBadge");
       const hint = document.getElementById("voiceBrowserHint");
+      const meta = getLanguageMeta(state.lang);
 
-      if (matched.length > 0) {
-        badge.textContent = `${langMeta.flag} 音声OK (${matched.length}種)`;
-        badge.className = "text-xs bg-emerald-500/30 border border-emerald-200/40 px-3 py-1 rounded-full font-bold";
+      if (!("speechSynthesis" in window)) {
+        badge.textContent = "⚠️ 音声非対応ブラウザ";
+        hint.classList.remove("hidden");
+        return;
+      }
+
+      const matched = findBestVoice(meta.bcp47);
+      if (matched) {
+        badge.textContent = `🔊 音声OK (${matched.lang})`;
         hint.classList.add("hidden");
       } else {
-        badge.textContent = `⚠️ ${langMeta.bcp47} 音声未検出`;
-        badge.className = "text-xs bg-amber-900/40 px-3 py-1 rounded-full font-bold";
+        badge.textContent = `🌐 自動音声 (${meta.bcp47})`;
         hint.classList.remove("hidden");
       }
     }
 
-    function loadVoices() {
-      allVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-      updateSelectedLanguageUI();
+    // 100桁などの長文を途中で無音停止させないための文節分割キュー再生
+    function splitTextForTTS(text, maxLen = 140) {
+      if (text.length <= maxLen) return [text];
+      const tokens = text.split(/([,\/、。\s]+)/);
+      const chunks = [];
+      let current = "";
+
+      for (const token of tokens) {
+        if ((current + token).length > maxLen && current.trim().length > 0) {
+          chunks.push(current.trim());
+          current = token;
+        } else {
+          current += token;
+        }
+      }
+      if (current.trim().length > 0) chunks.push(current.trim());
+      return chunks;
     }
 
-    if ("speechSynthesis" in window) {
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    function speakNumber(numStr, langId, viDialect = "north") {
+    function speakText(text, bcp47, rate = 1.0, onStateChange = null) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
 
-      const langMeta = getLanguageMeta(langId);
-      const speechText = langId === "vi" ? numberToVietnamese(numStr, viDialect) : String(numStr);
+      const chunks = splitTextForTTS(text, 140);
+      const voice = findBestVoice(bcp47);
+      let index = 0;
 
-      const utter = new SpeechSynthesisUtterance(speechText);
-      utter.lang = langMeta.bcp47;
-      utter.rate = speechRate;
+      if (onStateChange) onStateChange(true);
 
-      const matchedVoices = findVoicesForLang(langMeta.bcp47);
-      if (matchedVoices.length > 0) {
-        utter.voice = (langId === "vi" && viDialect === "south" && matchedVoices.length > 1)
-          ? matchedVoices[1]
-          : matchedVoices[0];
+      function speakNextChunk() {
+        if (index >= chunks.length) {
+          if (onStateChange) onStateChange(false);
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(chunks[index]);
+        utterance.lang = bcp47;
+        utterance.rate = rate;
+        if (voice) utterance.voice = voice;
+
+        utterance.onend = () => {
+          index++;
+          speakNextChunk();
+        };
+        utterance.onerror = () => {
+          if (onStateChange) onStateChange(false);
+        };
+
+        window.speechSynthesis.speak(utterance);
       }
 
-      const replayBtn = document.getElementById("replayBtn");
-      utter.onstart = () => replayBtn && replayBtn.classList.add("speaking-pulse");
-      utter.onend = () => replayBtn && replayBtn.classList.remove("speaking-pulse");
-      utter.onerror = () => replayBtn && replayBtn.classList.remove("speaking-pulse");
-
-      window.speechSynthesis.speak(utter);
+      speakNextChunk();
     }
 
-    window.playViCompare = (num, dialect) => speakNumber(String(num), "vi", dialect);
-    window.playReviewAudio = (numStr, langId, viDialect) => speakNumber(String(numStr), langId, viDialect || "north");
+    // 聴き比べ図鑑用グローバル関数
+    window.playViCompare = function(num, dialect) {
+      const script = numberToVietnamese(String(num), dialect);
+      speakText(script, "vi-VN", state.rate);
+    };
 
     // ==========================================
-    // 4. ゲーム状態管理（通常 / 一発勝負 / 練習）
+    // 4. アプリ状態管理 & UIセットアップ
     // ==========================================
-    const MAX_DIGITS = 100;
+    const STORAGE_KEY_SCORES = "sodem28_rankings_v1";
+    const STORAGE_KEY_NAME = "sodem28_player_name";
 
-    let selectedGameMode = "normal"; // 'normal' | 'sudden' | 'practice'
-    let selectedViDialectMode = "north";
-    let rankingTabGameMode = "normal"; // 'normal' | 'sudden'
+    const state = {
+      gameMode: "normal",      // "normal" | "sudden" | "practice"
+      lang: "vi",
+      viDialect: "north",      // "north" | "south" | "mix"
+      rate: 1.0,
+      practiceMin: 3,
+      practiceMax: 20,
+      practiceStepUp: true,
+      practiceShowScript: false,
 
-    let currentQuestion = 1;
-    let failedQuestions = 0;
-    let currentTargetNumber = "";
-    let currentQuestionDialect = "north";
-    let questionStartTime = 0;
-    let timerInterval = null;
-    let isTransitioning = false;
-    let waitingPracticeNext = false;
-    let history = [];
+      // プレイ中状態
+      isPlaying: false,
+      isAwaitingNextPractice: false,
+      questionIndex: 0,
+      currentDigits: 1,
+      currentNumber: "",
+      currentScript: "",
+      currentActualDialect: "north",
+      lives: 3,
+      questionStartTime: 0,
+      timerInterval: null,
+      history: [],
+      rankViewMode: "normal"
+    };
 
-    // 練習モード設定
-    let practiceConfig = { minDigits: 3, maxDigits: 6, stepUp: true, showScript: false };
-
-    function getAllowedFails() {
-      // 通常モード・一発勝負モードともにライフ3つ（3ミスで失格）
-      if (selectedGameMode === "practice") return Infinity;
-      return 3;
-    }
-
-    function generateRandomNumberString(digits) {
-      const first = Math.floor(Math.random() * 9) + 1;
-      let str = String(first);
-      for (let i = 1; i < digits; i++) str += String(Math.floor(Math.random() * 10));
-      return str;
-    }
-
-    function formatWithCommas(numStr) {
-      if (!numStr) return "---";
-      return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    }
-
-    function updateLivesUI() {
-      const livesEl = document.getElementById("livesDisplay");
-      if (selectedGameMode === "practice") {
-        livesEl.textContent = "🎯 練習中";
-        livesEl.className = "text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-        return;
+    // ランダムなN桁の数字文字列を生成（100桁まで誤差なし）
+    function generateRandomDigits(digits) {
+      const d = Math.max(1, Math.min(100, digits));
+      if (d === 1) {
+        return String(Math.floor(Math.random() * 10));
       }
-      livesEl.className = "text-sm font-bold tracking-wider";
-      const maxFails = getAllowedFails();
-      const remaining = Math.max(0, maxFails - failedQuestions);
-      livesEl.textContent = "❤️".repeat(remaining) + "🖤".repeat(failedQuestions);
-    }
-
-    function startTimer() {
-      stopTimer();
-      questionStartTime = performance.now();
-      timerInterval = setInterval(() => {
-        const elapsed = (performance.now() - questionStartTime) / 1000;
-        document.getElementById("liveTimer").textContent = elapsed.toFixed(2) + "s";
-      }, 40);
-    }
-
-    function stopTimer() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
+      let result = String(Math.floor(Math.random() * 9) + 1);
+      for (let i = 1; i < d; i++) {
+        result += String(Math.floor(Math.random() * 10));
       }
+      return result;
     }
 
-    function switchScreen(screenId) {
+    // 画面切り替えヘルパー
+    function showScreen(screenId) {
       ["screenStart", "screenPlay", "screenResult"].forEach(id => {
         document.getElementById(id).classList.toggle("hidden", id !== screenId);
       });
     }
 
-    function tryReplayCurrentNumber() {
-      // 一発勝負モードでは繰り返し再生を禁止
-      if (selectedGameMode === "sudden") return;
-      speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
+    // プレイヤー名の復元
+    const savedName = localStorage.getItem(STORAGE_KEY_NAME);
+    if (savedName) {
+      document.getElementById("playerNameInput").value = savedName;
     }
 
-    function updateGameModeUI() {
-      document.querySelectorAll(".gmode-btn").forEach(btn => {
-        const mode = btn.dataset.gmode;
-        const active = mode === selectedGameMode;
-        if (!active) {
-          btn.className = "gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-amber-400 text-center transition";
-          btn.querySelector("div:last-child").className = "text-[10px] text-slate-500";
-        } else if (mode === "normal") {
-          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-red-600 bg-red-600 text-white text-center transition";
-          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
-        } else if (mode === "sudden") {
-          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-purple-700 bg-purple-700 text-white text-center transition";
-          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
+    // ゲームモード選択ボタン
+    document.querySelectorAll(".gmode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.gameMode = btn.dataset.gmode;
+
+        document.querySelectorAll(".gmode-btn").forEach(b => {
+          b.classList.remove("active", "border-red-600", "bg-red-600", "border-purple-600", "bg-purple-600", "border-emerald-600", "bg-emerald-600", "text-white");
+          b.classList.add("border-slate-200", "bg-white", "text-slate-700");
+        });
+
+        const startBtn = document.getElementById("startGameBtn");
+        const practiceBox = document.getElementById("practiceOptionsBox");
+        const nameBox = document.getElementById("playerNameBox");
+
+        btn.classList.remove("border-slate-200", "bg-white", "text-slate-700");
+        btn.classList.add("active", "text-white");
+
+        if (state.gameMode === "normal") {
+          btn.classList.add("border-red-600", "bg-red-600");
+          practiceBox.classList.add("hidden");
+          nameBox.classList.remove("hidden");
+          startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition";
+          startBtn.textContent = "🔥 通常モードをスタート！";
+        } else if (state.gameMode === "sudden") {
+          btn.classList.add("border-purple-600", "bg-purple-600");
+          practiceBox.classList.add("hidden");
+          nameBox.classList.remove("hidden");
+          startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black text-lg shadow-lg shadow-purple-500/30 active:scale-[0.99] transition";
+          startBtn.textContent = "⚡ 一発勝負モードをスタート！";
         } else {
-          btn.className = "gmode-btn active p-2.5 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-center transition";
-          btn.querySelector("div:last-child").className = "text-[10px] opacity-90";
+          btn.classList.add("border-emerald-600", "bg-emerald-600");
+          practiceBox.classList.remove("hidden");
+          nameBox.classList.add("hidden");
+          startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-lg shadow-lg shadow-emerald-500/30 active:scale-[0.99] transition";
+          startBtn.textContent = "🎯 練習モードをスタート！";
         }
       });
+    });
 
-      const isPractice = selectedGameMode === "practice";
-      document.getElementById("practiceOptionsBox").classList.toggle("hidden", !isPractice);
-      document.getElementById("playerNameBox").classList.toggle("hidden", isPractice);
+    // 言語変更処理
+    function selectLanguage(langId) {
+      state.lang = langId;
+      const meta = getLanguageMeta(langId);
 
-      const startBtn = document.getElementById("startGameBtn");
-      if (selectedGameMode === "normal") {
-        startBtn.textContent = "🔥 通常モードをスタート！";
-        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition";
-      } else if (selectedGameMode === "sudden") {
-        startBtn.textContent = "⚡ 一発勝負をスタート！（再再生なし・3ミス失格）";
-        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-black text-lg shadow-lg shadow-purple-500/30 active:scale-[0.99] transition";
+      document.getElementById("languageSelect").value = langId;
+      document.getElementById("headerFlag").textContent = meta.flag;
+      document.getElementById("langCodeTag").textContent = meta.bcp47;
+
+      const viBox = document.getElementById("vietnameseDialectBox");
+      viBox.classList.toggle("hidden", langId !== "vi");
+
+      document.querySelectorAll(".quick-lang-btn").forEach(btn => {
+        const isSelected = btn.dataset.quickLang === langId;
+        btn.classList.toggle("bg-red-600", isSelected);
+        btn.classList.toggle("text-white", isSelected);
+        btn.classList.toggle("bg-white", !isSelected);
+        btn.classList.toggle("text-slate-700", !isSelected);
+        btn.classList.toggle("border", !isSelected);
+        btn.classList.toggle("border-slate-200", !isSelected);
+      });
+
+      updateVoiceStatusUI();
+    }
+
+    document.getElementById("languageSelect").addEventListener("change", (e) => {
+      selectLanguage(e.target.value);
+    });
+
+    document.querySelectorAll(".quick-lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => selectLanguage(btn.dataset.quickLang));
+    });
+
+    // ベトナム語方言ボタン
+    document.querySelectorAll(".dialect-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.viDialect = btn.dataset.dialect;
+        document.querySelectorAll(".dialect-btn").forEach(b => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.classList.toggle("border-red-600", active);
+          b.classList.toggle("bg-red-600", active);
+          b.classList.toggle("text-white", active);
+          b.classList.toggle("border-slate-200", !active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-slate-700", !active);
+          const sub = b.querySelector("span");
+          if (sub) sub.classList.toggle("text-slate-500", !active);
+        });
+      });
+    });
+
+    // 速度ボタン
+    document.querySelectorAll(".rate-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.rate = parseFloat(btn.dataset.rate);
+        document.querySelectorAll(".rate-btn").forEach(b => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.classList.toggle("bg-amber-500", active);
+          b.classList.toggle("border-amber-500", active);
+          b.classList.toggle("text-white", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("border-slate-300", !active);
+          b.classList.toggle("text-slate-700", !active);
+        });
+      });
+    });
+
+    // 音声テストボタン (1京2345兆 = 12345000000000000)
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      const meta = getLanguageMeta(state.lang);
+      const sampleNum = "12345000000000000";
+      const actualDialect = state.viDialect === "mix" ? "north" : state.viDialect;
+      const script = buildSpeechScript(sampleNum, state.lang, actualDialect);
+      speakText(script, meta.bcp47, state.rate);
+    });
+
+    // タブ切り替え（ランキング / 聴き比べ図鑑）
+    document.getElementById("tabRankingBtn").addEventListener("click", () => {
+      document.getElementById("tabRankingBtn").className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
+      document.getElementById("tabCompareBtn").className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+      document.getElementById("panelRanking").classList.remove("hidden");
+      document.getElementById("panelCompare").classList.add("hidden");
+    });
+
+    document.getElementById("tabCompareBtn").addEventListener("click", () => {
+      document.getElementById("tabCompareBtn").className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
+      document.getElementById("tabRankingBtn").className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+      document.getElementById("panelCompare").classList.remove("hidden");
+      document.getElementById("panelRanking").classList.add("hidden");
+    });
+
+    // ==========================================
+    // 5. ゲーム進行ロジック
+    // ==========================================
+    function setReplayButtonSpeaking(isSpeaking) {
+      const btn = document.getElementById("replayBtn");
+      btn.classList.toggle("speaking-pulse", isSpeaking);
+    }
+
+    function playCurrentQuestionAudio() {
+      const meta = getLanguageMeta(state.lang);
+      speakText(state.currentScript, meta.bcp47, state.rate, setReplayButtonSpeaking);
+    }
+
+    function updateInputPreview() {
+      const input = document.getElementById("answerInput");
+      const sanitized = input.value.replace(/[^0-9]/g, "");
+      if (input.value !== sanitized) input.value = sanitized;
+
+      document.getElementById("typedLength").textContent = sanitized.length;
+      const previewEl = document.getElementById("formattedPreview");
+      if (!sanitized) {
+        previewEl.textContent = "---";
       } else {
-        startBtn.textContent = "🎯 練習モードをスタート！";
-        startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white font-black text-lg shadow-lg shadow-emerald-500/30 active:scale-[0.99] transition";
+        previewEl.textContent = `${formatThreeDigitGroups(sanitized, ",")} (${formatJapaneseDisplay(sanitized)})`;
       }
+    }
+
+    function updateLivesUI() {
+      const el = document.getElementById("livesDisplay");
+      if (state.gameMode === "practice") {
+        el.textContent = "∞ 練習";
+        return;
+      }
+      const hearts = "❤️".repeat(Math.max(0, state.lives)) + "🖤".repeat(Math.max(0, 3 - state.lives));
+      el.textContent = hearts;
+    }
+
+    function startQuestionTimer() {
+      clearInterval(state.timerInterval);
+      state.questionStartTime = performance.now();
+      const timerEl = document.getElementById("liveTimer");
+      timerEl.textContent = "0.00s";
+
+      state.timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - state.questionStartTime) / 1000;
+        timerEl.textContent = elapsed.toFixed(2) + "s";
+      }, 40);
+    }
+
+    function stopQuestionTimer() {
+      clearInterval(state.timerInterval);
+      return (performance.now() - state.questionStartTime) / 1000;
     }
 
     function startGame() {
-      const nameInput = document.getElementById("playerNameInput").value.trim();
-      if (nameInput) localStorage.setItem("sodem_player_name", nameInput);
+      const nameVal = document.getElementById("playerNameInput").value.trim();
+      if (nameVal) localStorage.setItem(STORAGE_KEY_NAME, nameVal);
 
-      if (selectedGameMode === "practice") {
-        let minD = Math.max(1, Math.min(100, parseInt(document.getElementById("practiceMinDigits").value, 10) || 1));
-        let maxD = Math.max(1, Math.min(100, parseInt(document.getElementById("practiceMaxDigits").value, 10) || 6));
-        if (minD > maxD) [minD, maxD] = [maxD, minD];
-        practiceConfig = {
-          minDigits: minD,
-          maxDigits: maxD,
-          stepUp: document.getElementById("practiceStepUp").checked,
-          showScript: document.getElementById("practiceShowScript").checked
-        };
+      if (state.gameMode === "practice") {
+        let minD = parseInt(document.getElementById("practiceMinDigits").value, 10) || 1;
+        let maxD = parseInt(document.getElementById("practiceMaxDigits").value, 10) || 20;
+        minD = Math.max(1, Math.min(100, minD));
+        maxD = Math.max(minD, Math.min(100, maxD));
+        state.practiceMin = minD;
+        state.practiceMax = maxD;
+        state.practiceStepUp = document.getElementById("practiceStepUp").checked;
+        state.practiceShowScript = document.getElementById("practiceShowScript").checked;
       }
 
-      currentQuestion = 1;
-      failedQuestions = 0;
-      history = [];
-      isTransitioning = false;
-      waitingPracticeNext = false;
+      state.isPlaying = true;
+      state.isAwaitingNextPractice = false;
+      state.questionIndex = 0;
+      state.lives = 3;
+      state.history = [];
 
-      document.getElementById("quitPracticeBtn").classList.toggle("hidden", selectedGameMode !== "practice");
-      updateLivesUI();
-      switchScreen("screenPlay");
-      nextQuestion();
-    }
-
-    function getQuestionDigits(qNum) {
-      if (selectedGameMode !== "practice") {
-        return Math.min(qNum, MAX_DIGITS);
-      }
-      if (practiceConfig.stepUp) {
-        return Math.min(practiceConfig.minDigits + (qNum - 1), practiceConfig.maxDigits);
-      }
-      return Math.floor(Math.random() * (practiceConfig.maxDigits - practiceConfig.minDigits + 1)) + practiceConfig.minDigits;
-    }
-
-    function nextQuestion() {
-      isTransitioning = false;
-      waitingPracticeNext = false;
-      document.getElementById("practiceNextBtn").classList.add("hidden");
-
-      const digits = getQuestionDigits(currentQuestion);
-      currentTargetNumber = generateRandomNumberString(digits);
-
-      if (selectedLangId === "vi") {
-        currentQuestionDialect = selectedViDialectMode === "mix"
-          ? (Math.random() < 0.5 ? "north" : "south")
-          : selectedViDialectMode;
-      } else {
-        currentQuestionDialect = "standard";
-      }
-
-      const langMeta = getLanguageMeta(selectedLangId);
-      const stageBadge = document.getElementById("stageBadge");
-      stageBadge.textContent = `第${currentQuestion}問（${digits}桁）`;
-      stageBadge.className = selectedGameMode === "sudden"
-        ? "bg-purple-700 text-white text-xs font-black px-3 py-1 rounded-full"
-        : selectedGameMode === "practice"
-          ? "bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full"
-          : "bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full";
-
-      const langBadge = document.getElementById("currentLangBadge");
-      if (selectedLangId === "vi") {
-        const dText = currentQuestionDialect === "north" ? "北部" : "南部";
-        langBadge.textContent = `${langMeta.flag} ${langMeta.name} (${dText})`;
-      } else {
-        langBadge.textContent = `${langMeta.flag} ${langMeta.name}`;
-      }
-
-      // 再再生ボタン＆キーヒントの表示切替（一発勝負モードでは再再生ロック）
+      // モード別UI初期化
       const replayBtn = document.getElementById("replayBtn");
       const replayIcon = document.getElementById("replayBtnIcon");
       const replayText = document.getElementById("replayBtnText");
-      const keyboardHint = document.getElementById("keyboardHint");
+      const quitBtn = document.getElementById("quitPracticeBtn");
+      const kbHint = document.getElementById("keyboardHint");
 
-      if (selectedGameMode === "sudden") {
+      if (state.gameMode === "sudden") {
         replayBtn.disabled = true;
-        replayBtn.className = "w-20 h-20 rounded-full bg-purple-100 border-2 border-purple-300 text-purple-700 flex flex-col items-center justify-center shadow-sm cursor-not-allowed";
-        replayIcon.textContent = "🎧";
-        replayText.textContent = "1回のみ";
-        keyboardHint.innerHTML = `<span class="text-purple-700">⚡ 一発勝負モード：音声は最初の1回のみ再生されます</span>（<kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Esc</kbd> クリア）`;
+        replayBtn.className = "w-20 h-20 rounded-full bg-slate-400 text-white flex flex-col items-center justify-center shadow cursor-not-allowed opacity-80";
+        replayIcon.textContent = "🔇";
+        replayText.textContent = "再再生不可";
+        quitBtn.classList.add("hidden");
+        kbHint.innerHTML = 'キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定（⚡一発勝負）';
       } else {
         replayBtn.disabled = false;
         replayBtn.className = "w-20 h-20 rounded-full bg-gradient-to-br from-red-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition";
         replayIcon.textContent = "🔊";
         replayText.textContent = "再再生 [R]";
-        keyboardHint.innerHTML = `キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">R</kbd> 再再生`;
+        quitBtn.classList.toggle("hidden", state.gameMode !== "practice");
+        kbHint.innerHTML = 'キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">R</kbd> 再再生';
       }
 
-      // 練習モード時のカンペ表示
+      updateLivesUI();
+      showScreen("screenPlay");
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      state.questionIndex += 1;
+      state.isAwaitingNextPractice = false;
+
+      // 出題桁数の決定（最大100桁）
+      if (state.gameMode === "practice") {
+        if (state.practiceStepUp) {
+          state.currentDigits = Math.min(state.practiceMax, state.practiceMin + state.questionIndex - 1);
+        } else {
+          state.currentDigits = Math.floor(Math.random() * (state.practiceMax - state.practiceMin + 1)) + state.practiceMin;
+        }
+      } else {
+        state.currentDigits = Math.min(100, state.questionIndex);
+      }
+
+      state.currentNumber = generateRandomDigits(state.currentDigits);
+
+      if (state.lang === "vi") {
+        state.currentActualDialect = state.viDialect === "mix"
+          ? (Math.random() < 0.5 ? "north" : "south")
+          : state.viDialect;
+      } else {
+        state.currentActualDialect = "north";
+      }
+
+      state.currentScript = buildSpeechScript(state.currentNumber, state.lang, state.currentActualDialect);
+
+      // UI更新
+      const meta = getLanguageMeta(state.lang);
+      const prefix = state.gameMode === "practice" ? "練習 " : "";
+      document.getElementById("stageBadge").textContent = `${prefix}第${state.questionIndex}問（${state.currentDigits}桁）`;
+
+      let langLabel = `${meta.flag} ${meta.name}`;
+      if (state.lang === "vi") {
+        langLabel += state.currentActualDialect === "north" ? " (北部)" : " (南部)";
+      }
+      document.getElementById("currentLangBadge").textContent = langLabel;
+
       const scriptEl = document.getElementById("practiceScriptDisplay");
-      if (selectedGameMode === "practice" && selectedLangId === "vi" && practiceConfig.showScript) {
-        scriptEl.textContent = `📝 読み上げ: ${numberToVietnamese(currentTargetNumber, currentQuestionDialect)}`;
+      if (state.gameMode === "practice" && state.practiceShowScript) {
+        scriptEl.textContent = `🗣️ ${state.currentScript}`;
         scriptEl.classList.remove("hidden");
       } else {
         scriptEl.classList.add("hidden");
       }
 
-      document.getElementById("targetLength").textContent = digits;
-
       const input = document.getElementById("answerInput");
-      input.disabled = false;
       input.value = "";
-      input.className = "w-full bg-transparent text-center text-3xl md:text-4xl font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600";
-      document.getElementById("typedLength").textContent = "0";
-      document.getElementById("formattedPreview").textContent = "---";
-      input.focus();
+      input.disabled = false;
+      document.getElementById("targetLength").textContent = state.currentDigits;
+      updateInputPreview();
 
       document.getElementById("feedbackBanner").classList.add("hidden");
+      document.getElementById("practiceNextBtn").classList.add("hidden");
 
-      startTimer();
-      // 問題開始時の1回再生
-      speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
+      startQuestionTimer();
+      playCurrentQuestionAudio();
+      input.focus();
     }
 
     function submitAnswer() {
-      if (waitingPracticeNext) {
-        currentQuestion++;
+      if (!state.isPlaying) return;
+
+      if (state.gameMode === "practice" && state.isAwaitingNextPractice) {
         nextQuestion();
         return;
       }
-      if (isTransitioning) return;
 
       const input = document.getElementById("answerInput");
-      const userVal = input.value.replace(/[^0-9]/g, "");
-      if (!userVal) return;
+      const userAnswer = input.value.replace(/[^0-9]/g, "");
+      if (!userAnswer) return;
 
-      isTransitioning = true;
-      stopTimer();
-      input.disabled = true;
+      const elapsed = stopQuestionTimer();
+      const isCorrect = (userAnswer === state.currentNumber);
+      const feedback = document.getElementById("feedbackBanner");
 
-      const elapsedMs = Math.round(performance.now() - questionStartTime);
-      const isCorrect = userVal === currentTargetNumber;
-      const banner = document.getElementById("feedbackBanner");
-      banner.classList.remove("hidden");
-
-      history.push({
-        questionNum: currentQuestion,
-        digits: currentTargetNumber.length,
-        target: currentTargetNumber,
-        userAnswer: userVal,
-        isCorrect: isCorrect,
-        timeMs: elapsedMs,
-        langId: selectedLangId,
-        dialect: currentQuestionDialect
+      state.history.push({
+        index: state.questionIndex,
+        digits: state.currentDigits,
+        number: state.currentNumber,
+        userAnswer,
+        isCorrect,
+        time: elapsed,
+        script: state.currentScript,
+        dialect: state.currentActualDialect
       });
 
       if (isCorrect) {
-        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 break-all";
-        banner.innerHTML = `⭕ 正解！ (${(elapsedMs / 1000).toFixed(2)}秒) — <span class="font-mono-num">${formatWithCommas(currentTargetNumber)}</span>`;
+        feedback.className = "rounded-xl p-3 text-center text-sm font-bold break-all bg-emerald-100 text-emerald-800 border border-emerald-300";
+        feedback.innerHTML = `⭕ 正解！ (${elapsed.toFixed(2)}s)<br><span class="text-xs font-mono-num">${formatThreeDigitGroups(state.currentNumber, ",")}</span>`;
+        feedback.classList.remove("hidden");
 
-        setTimeout(() => {
-          currentQuestion++;
-          nextQuestion();
-        }, 950);
-        return;
-      }
-
-      // 不正解時の処理
-      const wrapper = document.getElementById("inputBoxWrapper");
-      wrapper.classList.add("animate-shake");
-      setTimeout(() => wrapper.classList.remove("animate-shake"), 350);
-
-      // 練習モードなら失格なし・手動で次へ
-      if (selectedGameMode === "practice") {
-        const viScript = selectedLangId === "vi"
-          ? `<div class="text-xs text-slate-600 mt-1">${numberToVietnamese(currentTargetNumber, currentQuestionDialect)}</div>`
-          : "";
-        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300 break-all";
-        banner.innerHTML = `❌ 不正解（練習モード・無制限）<br>正解: <span class="font-mono-num text-base">${formatWithCommas(currentTargetNumber)}</span><br><span class="text-xs font-normal">（あなたの入力: ${formatWithCommas(userVal)}）</span>${viScript}`;
-        waitingPracticeNext = true;
-        document.getElementById("practiceNextBtn").classList.remove("hidden");
-        return;
-      }
-
-      // 通常 / 一発勝負モード（どちらも3ミス失格）
-      failedQuestions++;
-      updateLivesUI();
-      const maxFails = getAllowedFails();
-      const remaining = maxFails - failedQuestions;
-
-      banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-rose-100 text-rose-800 border border-rose-300 break-all";
-      banner.innerHTML = `❌ 不正解（残りライフ ${remaining}）<br>正解: <span class="font-mono-num">${formatWithCommas(currentTargetNumber)}</span><br><span class="text-xs font-normal">（あなたの入力: ${formatWithCommas(userVal)}）</span>`;
-
-      setTimeout(() => {
-        if (failedQuestions >= maxFails) {
-          finishGame();
+        if (state.gameMode === "practice") {
+          input.disabled = true;
+          state.isAwaitingNextPractice = true;
+          document.getElementById("practiceNextBtn").classList.remove("hidden");
         } else {
-          currentQuestion++;
-          nextQuestion();
+          input.disabled = true;
+          setTimeout(() => {
+            if (state.isPlaying) nextQuestion();
+          }, 750);
         }
-      }, 1700);
-    }
-
-    function getCurrentModeCode() {
-      return selectedLangId === "vi" ? `vi-${selectedViDialectMode}` : selectedLangId;
-    }
-
-    async function finishGame() {
-      stopTimer();
-      window.speechSynthesis && window.speechSynthesis.cancel();
-      switchScreen("screenResult");
-
-      const badge = document.getElementById("resultModeBadge");
-      if (selectedGameMode === "sudden") {
-        badge.textContent = "⚡ 一発勝負モード（再再生なし・3ミス失格）";
-        badge.className = "inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-black";
-      } else if (selectedGameMode === "practice") {
-        badge.textContent = "🎯 練習モード終了（記録なし）";
-        badge.className = "inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black";
       } else {
-        badge.textContent = "🔥 通常モード（再再生OK・3ミス失格）";
-        badge.className = "inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black";
+        const wrapper = document.getElementById("inputBoxWrapper");
+        wrapper.classList.remove("animate-shake");
+        void wrapper.offsetWidth;
+        wrapper.classList.add("animate-shake");
+
+        feedback.className = "rounded-xl p-3 text-center text-sm font-bold break-all bg-rose-100 text-rose-800 border border-rose-300";
+        feedback.innerHTML = `❌ 不正解！ 正解: <span class="font-mono-num underline">${formatThreeDigitGroups(state.currentNumber, ",")}</span><br><span class="text-[11px] font-normal text-rose-700">${state.currentScript}</span>`;
+        feedback.classList.remove("hidden");
+
+        if (state.gameMode === "practice") {
+          input.disabled = true;
+          state.isAwaitingNextPractice = true;
+          document.getElementById("practiceNextBtn").classList.remove("hidden");
+        } else {
+          state.lives -= 1;
+          updateLivesUI();
+
+          if (state.lives <= 0) {
+            input.disabled = true;
+            setTimeout(() => finishGame("DISQUALIFIED"), 1300);
+          } else {
+            // ミス後は入力をリセットして同じ問題をリトライ（一発勝負以外は再再生）
+            input.value = "";
+            updateInputPreview();
+            startQuestionTimer();
+            if (state.gameMode !== "sudden") {
+              playCurrentQuestionAudio();
+            }
+            input.focus();
+          }
+        }
       }
+    }
 
-      const langMeta = getLanguageMeta(selectedLangId);
-      const viModeText = selectedLangId === "vi"
-        ? `（${selectedViDialectMode === 'north' ? '北部' : selectedViDialectMode === 'south' ? '南部' : 'ミックス'}）`
-        : "";
-      document.getElementById("resultLangSubtitle").textContent = `${langMeta.flag} ${langMeta.name}${viModeText} 部門`;
+    function finishGame(reason = "DISQUALIFIED") {
+      state.isPlaying = false;
+      clearInterval(state.timerInterval);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 
-      const correctItems = history.filter(h => h.isCorrect);
+      const correctItems = state.history.filter(h => h.isCorrect);
       const correctCount = correctItems.length;
-      const maxDigitsReached = correctCount > 0
+      const maxDigits = correctItems.length > 0
         ? Math.max(...correctItems.map(h => h.digits))
-        : (history.length > 0 ? history[0].digits : 1);
-      const avgTimeMs = correctCount > 0
-        ? Math.round(correctItems.reduce((acc, cur) => acc + cur.timeMs, 0) / correctCount)
+        : 0;
+      const avgTime = correctItems.length > 0
+        ? correctItems.reduce((sum, h) => sum + h.time, 0) / correctItems.length
         : 0;
 
+      const meta = getLanguageMeta(state.lang);
+      const modeBadge = document.getElementById("resultModeBadge");
+      if (state.gameMode === "practice") {
+        modeBadge.textContent = "PRACTICE COMPLETE";
+        modeBadge.className = "inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black";
+      } else if (state.gameMode === "sudden") {
+        modeBadge.textContent = "SUDDEN DEATH - GAME OVER";
+        modeBadge.className = "inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-black";
+      } else {
+        modeBadge.textContent = reason;
+        modeBadge.className = "inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black";
+      }
+
+      let sub = `${meta.flag} ${meta.name}`;
+      if (state.lang === "vi") {
+        const dMap = { north: "北部", south: "南部", mix: "ミックス" };
+        sub += `（${dMap[state.viDialect]}）`;
+      }
+      document.getElementById("resultLangSubtitle").textContent = sub;
+
       document.getElementById("resCorrectCount").textContent = `${correctCount}問`;
-      document.getElementById("resMaxDigits").textContent = `${maxDigitsReached}桁`;
-      document.getElementById("resAvgTime").textContent = correctCount > 0 ? `${(avgTimeMs / 1000).toFixed(2)}s` : "---";
+      document.getElementById("resMaxDigits").textContent = `${maxDigits}桁`;
+      document.getElementById("resAvgTime").textContent = `${avgTime.toFixed(2)}s`;
 
-      const historyEl = document.getElementById("historyList");
-      historyEl.innerHTML = history.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-4">回答履歴はありません</p>`
-        : history.map(item => {
-            const subText = item.langId === "vi"
-              ? `<div class="text-[11px] text-slate-500 break-words leading-relaxed mt-0.5">${numberToVietnamese(item.target, item.dialect)}</div>`
-              : "";
-            const dialectTag = item.langId === "vi"
-              ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">${item.dialect === 'north' ? '🏔️北部' : '🌴南部'}</span>`
-              : "";
-            const audioButtons = item.langId === "vi"
-              ? `<div class="flex flex-col gap-1 shrink-0">
-                   <button type="button" onclick="playViCompare('${item.target}', 'north')" class="px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 font-bold text-[11px]">🔊 北部</button>
-                   <button type="button" onclick="playViCompare('${item.target}', 'south')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-[11px]">🔊 南部</button>
-                 </div>`
-              : `<button type="button" onclick="playReviewAudio('${item.target}', '${item.langId}', 'standard')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs shrink-0">🔊 再生</button>`;
+      renderHistoryList();
+      showScreen("screenResult");
 
-            return `
-              <div class="p-3 rounded-xl border ${item.isCorrect ? 'bg-white border-slate-200' : 'bg-rose-50/70 border-rose-200'} flex items-start justify-between gap-2 text-xs">
-                <div class="space-y-0.5 min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span>${item.isCorrect ? '⭕' : '❌'}</span>
-                    <span class="font-bold text-slate-700">第${item.questionNum}問 (${item.digits}桁)</span>
-                    ${dialectTag}
-                    <span class="text-slate-400 font-mono-num">${(item.timeMs / 1000).toFixed(2)}s</span>
-                  </div>
-                  <div class="font-mono-num font-black text-sm text-slate-800 break-all">
-                    ${formatWithCommas(item.target)}
-                    ${!item.isCorrect ? `<span class="text-rose-600 font-normal text-xs block sm:inline sm:ml-1">(入力: ${formatWithCommas(item.userAnswer)})</span>` : ''}
-                  </div>
-                  ${subText}
-                </div>
-                ${audioButtons}
-              </div>
-            `;
-          }).join("");
+      if (state.gameMode !== "practice" && correctCount > 0) {
+        saveScore({
+          player_name: document.getElementById("playerNameInput").value.trim() || "名無し外大生",
+          game_mode: state.gameMode,
+          language: state.lang,
+          dialect: state.lang === "vi" ? state.viDialect : null,
+          correct_count: correctCount,
+          max_digits: maxDigits,
+          avg_time: Number(avgTime.toFixed(2)),
+          created_at: new Date().toISOString()
+        });
+      } else {
+        document.getElementById("saveStatusText").textContent =
+          state.gameMode === "practice" ? "※練習モードのためランキング登録対象外です" : "";
+      }
+    }
 
-      // ランキング保存（練習モードは保存しない）
-      const saveStatus = document.getElementById("saveStatusText");
-      if (selectedGameMode === "practice") {
-        saveStatus.textContent = "🎯 練習モードのためランキングには登録されません";
+    function renderHistoryList() {
+      const container = document.getElementById("historyList");
+      if (state.history.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">回答履歴がありません</p>';
         return;
       }
 
-      if (correctCount > 0) {
-        const playerName = document.getElementById("playerNameInput").value.trim() || "名無し外大生";
-        const rankLabel = selectedGameMode === "sudden" ? "⚡ 一発勝負ランキング" : "🔥 通常ランキング";
-        saveStatus.textContent = `${rankLabel} に記録中...`;
-        try {
-          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-          const res = await fetch("/scores", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-            body: JSON.stringify({
-              score: {
-                player_name: playerName,
-                dialect_mode: getCurrentModeCode(),
-                game_mode: selectedGameMode,
-                correct_count: correctCount,
-                max_digits: maxDigitsReached,
-                avg_time_ms: avgTimeMs
-              }
-            })
-          });
-          if (res.ok) {
-            saveStatus.textContent = `✨ ${rankLabel} に記録しました！`;
-            rankingTabGameMode = selectedGameMode;
-          } else {
-            saveStatus.textContent = "⚠️ 記録の保存に失敗しました";
-          }
-        } catch (e) {
-          saveStatus.textContent = "⚠️ 通信エラーにより保存できませんでした";
-        }
-      } else {
-        saveStatus.textContent = "1問以上正解するとランキングに登録されます";
-      }
+      const meta = getLanguageMeta(state.lang);
+      container.innerHTML = "";
+
+      state.history.forEach(item => {
+        const card = document.createElement("div");
+        card.className = `p-3 rounded-xl border text-xs cursor-pointer transition hover:shadow-sm ${
+          item.isCorrect ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/70 border-rose-200"
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between font-bold">
+            <span>${item.isCorrect ? "⭕" : "❌"} 第${item.index}問（${item.digits}桁）</span>
+            <span class="font-mono-num text-slate-500">${item.time.toFixed(2)}s 🔊</span>
+          </div>
+          <div class="font-mono-num font-black text-slate-800 mt-1 break-all">
+            正解: ${formatThreeDigitGroups(item.number, ",")}
+          </div>
+          ${!item.isCorrect ? `<div class="font-mono-num text-rose-600 break-all">入力: ${formatThreeDigitGroups(item.userAnswer, ",")}</div>` : ""}
+          <div class="text-[11px] text-slate-500 mt-1 break-words">${item.script}</div>
+        `;
+        card.addEventListener("click", () => {
+          speakText(item.script, meta.bcp47, state.rate);
+        });
+        container.appendChild(card);
+      });
     }
 
     // ==========================================
-    // 5. 独立ランキング表示＆タブ管理
+    // 6. ランキング保存・取得（Rails API + localStorage フォールバック）
     // ==========================================
-    function formatModeBadge(modeCode) {
-      if (modeCode === "vi-north" || modeCode === "north") return "🇻🇳 ベトナム(北)";
-      if (modeCode === "vi-south" || modeCode === "south") return "🇻🇳 ベトナム(南)";
-      if (modeCode === "vi-mix" || modeCode === "mix") return "🇻🇳 ベトナム(MIX)";
-      const lang = TUFS_LANGUAGES.find(l => l.id === modeCode);
-      return lang ? `${lang.flag} ${lang.name}` : modeCode;
-    }
+    async function saveScore(record) {
+      const statusEl = document.getElementById("saveStatusText");
+      statusEl.textContent = "ランキングに登録中...";
 
-    function updateRankingTabButtons() {
-      const normalBtn = document.getElementById("rankModeNormalBtn");
-      const suddenBtn = document.getElementById("rankModeSuddenBtn");
-      if (rankingTabGameMode === "sudden") {
-        suddenBtn.className = "py-1.5 rounded-lg text-xs font-black bg-white text-purple-700 shadow-sm transition";
-        normalBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
-      } else {
-        normalBtn.className = "py-1.5 rounded-lg text-xs font-black bg-white text-red-600 shadow-sm transition";
-        suddenBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
-      }
-    }
-
-    async function fetchRankings(filterMode = "all") {
-      updateRankingTabButtons();
-      const listEl = document.getElementById("rankingList");
-      listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>`;
+      // ローカルにも必ずバックアップ保存
+      const localScores = JSON.parse(localStorage.getItem(STORAGE_KEY_SCORES) || "[]");
+      localScores.push(record);
+      localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(localScores));
 
       try {
-        const res = await fetch(`/scores?game_mode=${encodeURIComponent(rankingTabGameMode)}&mode=${encodeURIComponent(filterMode)}`);
-        const data = await res.json();
-
-        if (!data || data.length === 0) {
-          const title = rankingTabGameMode === "sudden" ? "一発勝負部門" : "通常部門";
-          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">${title}はまだ記録がありません。最初の挑戦者になろう！</p>`;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const res = await fetch("/scores", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: JSON.stringify({ score: record })
+        });
+        if (res.ok) {
+          statusEl.textContent = "🏆 サーバーのランキングに記録しました！";
           return;
         }
+      } catch (_) {
+        // Railsルート未定義時はローカル保存で継続
+      }
+      statusEl.textContent = "🏆 ランキングに記録しました！";
+    }
 
-        const countColor = rankingTabGameMode === "sudden" ? "text-purple-700" : "text-red-600";
-        listEl.innerHTML = data.map((row, i) => {
-          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
-          return `
-            <div class="py-2.5 flex items-center justify-between text-xs gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-black w-6 text-center shrink-0">${medal}</span>
-                <span class="font-bold text-slate-800 truncate">${escapeHtml(row.player_name)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
-                  ${escapeHtml(formatModeBadge(row.dialect_mode))}
-                </span>
-              </div>
-              <div class="font-mono-num text-right shrink-0">
-                <span class="font-black ${countColor}">${row.correct_count}問</span>
-                <span class="text-slate-400 text-[11px] ml-1">(${(row.avg_time_ms / 1000).toFixed(2)}s)</span>
+    async function loadRankings() {
+      const listEl = document.getElementById("rankingList");
+      const filterVal = document.getElementById("rankFilterSelect").value;
+      listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>';
+
+      let scores = [];
+      try {
+        const params = new URLSearchParams({
+          game_mode: state.rankViewMode,
+          filter: filterVal
+        });
+        const res = await fetch(`/scores?${params.toString()}`, {
+          headers: { "Accept": "application/json" }
+        });
+        if (res.ok) {
+          scores = await res.json();
+        } else {
+          throw new Error("Fallback to localStorage");
+        }
+      } catch (_) {
+        scores = JSON.parse(localStorage.getItem(STORAGE_KEY_SCORES) || "[]");
+      }
+
+      // モードと部門でフィルタリング
+      const filtered = scores.filter(s => {
+        if ((s.game_mode || "normal") !== state.rankViewMode) return false;
+        if (filterVal === "all") return true;
+        if (filterVal === "vi-all") return s.language === "vi";
+        if (filterVal === "vi-north") return s.language === "vi" && s.dialect === "north";
+        if (filterVal === "vi-south") return s.language === "vi" && s.dialect === "south";
+        if (filterVal === "vi-mix") return s.language === "vi" && s.dialect === "mix";
+        return s.language === filterVal;
+      });
+
+      // 正解数降順 → 平均タイム昇順でソート
+      filtered.sort((a, b) => {
+        if (b.correct_count !== a.correct_count) return b.correct_count - a.correct_count;
+        return a.avg_time - b.avg_time;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">まだ記録がありません。最初の挑戦者になろう！</p>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 30).map((item, idx) => {
+        const meta = getLanguageMeta(item.language);
+        const rankMedal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}位`;
+        let dialectTag = "";
+        if (item.language === "vi" && item.dialect) {
+          const dLabel = item.dialect === "north" ? "北部" : item.dialect === "south" ? "南部" : "MIX";
+          dialectTag = `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded ml-1">${dLabel}</span>`;
+        }
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-black w-7 text-center shrink-0">${rankMedal}</span>
+              <div class="truncate">
+                <div class="font-bold text-slate-800 truncate">${escapeHtml(item.player_name)}</div>
+                <div class="text-[11px] text-slate-500">${meta.flag} ${meta.name}${dialectTag}</div>
               </div>
             </div>
-          `;
-        }).join("");
-      } catch (err) {
-        listEl.innerHTML = `<p class="text-xs text-rose-500 text-center py-6">ランキングの取得に失敗しました</p>`;
-      }
+            <div class="text-right shrink-0 font-mono-num">
+              <div class="font-black text-red-600">${item.correct_count}問 <span class="text-slate-600 font-bold">(${item.max_digits}桁)</span></div>
+              <div class="text-[11px] text-slate-400">平均 ${Number(item.avg_time).toFixed(2)}s</div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
+    // ランキング切替イベント
+    document.getElementById("rankModeNormalBtn").addEventListener("click", () => {
+      state.rankViewMode = "normal";
+      document.getElementById("rankModeNormalBtn").className = "py-1.5 rounded-lg text-xs font-black bg-white text-red-600 shadow-sm transition";
+      document.getElementById("rankModeSuddenBtn").className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+      loadRankings();
+    });
+
+    document.getElementById("rankModeSuddenBtn").addEventListener("click", () => {
+      state.rankViewMode = "sudden";
+      document.getElementById("rankModeSuddenBtn").className = "py-1.5 rounded-lg text-xs font-black bg-white text-purple-600 shadow-sm transition";
+      document.getElementById("rankModeNormalBtn").className = "py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+      loadRankings();
+    });
+
+    document.getElementById("rankFilterSelect").addEventListener("change", loadRankings);
+
     // ==========================================
-    // 6. 初期化＆イベントリスナー
+    // 7. ボタン＆キーボード操作バインディング
     // ==========================================
-    function initApp() {
-      const savedName = localStorage.getItem("sodem_player_name");
-      if (savedName) document.getElementById("playerNameInput").value = savedName;
+    document.getElementById("startGameBtn").addEventListener("click", startGame);
+    document.getElementById("retryGameBtn").addEventListener("click", startGame);
+    document.getElementById("backToTitleBtn").addEventListener("click", () => {
+      showScreen("screenStart");
+      loadRankings();
+    });
 
-      const savedLang = localStorage.getItem("sodem_selected_lang");
-      if (savedLang && TUFS_LANGUAGES.some(l => l.id === savedLang)) selectedLangId = savedLang;
+    document.getElementById("quitPracticeBtn").addEventListener("click", () => {
+      finishGame("PRACTICE COMPLETE");
+    });
 
-      updateSelectedLanguageUI();
-      updateGameModeUI();
-
-      // ゲームモード切替
-      document.querySelectorAll(".gmode-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selectedGameMode = btn.dataset.gmode;
-          updateGameModeUI();
-        });
-      });
-
-      // 言語プルダウン変更
-      document.getElementById("languageSelect").addEventListener("change", (e) => {
-        selectedLangId = e.target.value;
-        localStorage.setItem("sodem_selected_lang", selectedLangId);
-        updateSelectedLanguageUI();
-      });
-
-      // クイック言語ボタン
-      document.querySelectorAll(".quick-lang-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selectedLangId = btn.dataset.quickLang;
-          localStorage.setItem("sodem_selected_lang", selectedLangId);
-          updateSelectedLanguageUI();
-        });
-      });
-
-      // ベトナム語方言ボタン
-      document.querySelectorAll(".dialect-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".dialect-btn").forEach(b => {
-            b.className = "dialect-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs hover:border-amber-400 transition";
-          });
-          btn.className = "dialect-btn active py-2 px-2 rounded-xl border-2 border-red-600 bg-red-600 text-white font-bold text-xs transition";
-          selectedViDialectMode = btn.dataset.dialect;
-        });
-      });
-
-      // 速度ボタン
-      document.querySelectorAll(".rate-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".rate-btn").forEach(b => {
-            b.className = "rate-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700";
-          });
-          btn.className = "rate-btn active px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 border border-amber-500 text-white";
-          speechRate = parseFloat(btn.dataset.rate);
-        });
-      });
-
-      // 音声テスト
-      document.getElementById("testVoiceBtn").addEventListener("click", () => {
-        const testDialect = selectedViDialectMode === "mix" ? "north" : selectedViDialectMode;
-        speakNumber("123", selectedLangId, testDialect);
-      });
-
-      // ランキング / 聴き比べ タブ切替
-      const tabRank = document.getElementById("tabRankingBtn");
-      const tabComp = document.getElementById("tabCompareBtn");
-      tabRank.addEventListener("click", () => {
-        tabRank.className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
-        tabComp.className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
-        document.getElementById("panelRanking").classList.remove("hidden");
-        document.getElementById("panelCompare").classList.add("hidden");
-      });
-      tabComp.addEventListener("click", () => {
-        tabComp.className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
-        tabRank.className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
-        document.getElementById("panelCompare").classList.remove("hidden");
-        document.getElementById("panelRanking").classList.add("hidden");
-      });
-
-      // ランキング：通常 vs 一発勝負 切替
-      document.getElementById("rankModeNormalBtn").addEventListener("click", () => {
-        rankingTabGameMode = "normal";
-        fetchRankings(document.getElementById("rankFilterSelect").value);
-      });
-      document.getElementById("rankModeSuddenBtn").addEventListener("click", () => {
-        rankingTabGameMode = "sudden";
-        fetchRankings(document.getElementById("rankFilterSelect").value);
-      });
-      document.getElementById("rankFilterSelect").addEventListener("change", (e) => {
-        fetchRankings(e.target.value);
-      });
-
-      // 開始・再挑戦・練習終了・タイトル戻り
-      document.getElementById("startGameBtn").addEventListener("click", startGame);
-      document.getElementById("retryGameBtn").addEventListener("click", startGame);
-      document.getElementById("quitPracticeBtn").addEventListener("click", finishGame);
-      document.getElementById("practiceNextBtn").addEventListener("click", () => {
-        currentQuestion++;
-        nextQuestion();
-      });
-      document.getElementById("backToTitleBtn").addEventListener("click", () => {
-        switchScreen("screenStart");
-        fetchRankings(document.getElementById("rankFilterSelect").value);
-      });
-
-      // 再再生ボタン（一発勝負モードでは無視）
-      document.getElementById("replayBtn").addEventListener("click", () => {
-        tryReplayCurrentNumber();
-        if (!isTransitioning) document.getElementById("answerInput").focus();
-      });
-
-      // 3桁カンマ自動フォーマット＋カーソル維持
-      const answerInput = document.getElementById("answerInput");
-      function applyFormattedInput(rawDigits, targetDigitCursor = null) {
-        const cleaned = rawDigits.replace(/[^0-9]/g, "");
-        const formatted = cleaned ? cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
-        answerInput.value = formatted;
-
-        let sizeClass = "text-3xl md:text-4xl";
-        if (cleaned.length > 45) sizeClass = "text-xs md:text-sm";
-        else if (cleaned.length > 26) sizeClass = "text-base md:text-lg";
-        else if (cleaned.length > 14) sizeClass = "text-xl md:text-2xl";
-        answerInput.className = `w-full bg-transparent text-center ${sizeClass} font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600`;
-
-        document.getElementById("typedLength").textContent = cleaned.length;
-        document.getElementById("formattedPreview").textContent = formatted || "---";
-
-        if (targetDigitCursor !== null && document.activeElement === answerInput) {
-          let newPos = 0, seenDigits = 0;
-          while (newPos < formatted.length && seenDigits < targetDigitCursor) {
-            if (formatted[newPos] >= "0" && formatted[newPos] <= "9") seenDigits++;
-            newPos++;
-          }
-          answerInput.setSelectionRange(newPos, newPos);
-        }
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      if (state.isPlaying && state.gameMode !== "sudden") {
+        playCurrentQuestionAudio();
+        document.getElementById("answerInput").focus();
       }
+    });
 
-      answerInput.addEventListener("input", () => {
-        const cursor = answerInput.selectionStart || 0;
-        const digitsBeforeCursor = answerInput.value.slice(0, cursor).replace(/[^0-9]/g, "").length;
-        applyFormattedInput(answerInput.value, digitsBeforeCursor);
-      });
+    document.getElementById("answerInput").addEventListener("input", updateInputPreview);
+    document.getElementById("submitAnswerBtn").addEventListener("click", submitAnswer);
+    document.getElementById("practiceNextBtn").addEventListener("click", nextQuestion);
 
-      answerInput.addEventListener("keydown", (e) => {
-        if (e.key === "Backspace" && answerInput.selectionStart === answerInput.selectionEnd) {
-          const pos = answerInput.selectionStart || 0;
-          if (pos > 0 && answerInput.value[pos - 1] === ",") {
-            e.preventDefault();
-            const digitsBefore = answerInput.value.slice(0, pos).replace(/[^0-9]/g, "").length;
-            const raw = answerInput.value.replace(/[^0-9]/g, "");
-            const nextRaw = raw.slice(0, Math.max(0, digitsBefore - 1)) + raw.slice(digitsBefore);
-            applyFormattedInput(nextRaw, Math.max(0, digitsBefore - 1));
-          }
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      const input = document.getElementById("answerInput");
+      if (!input.disabled) {
+        input.value = "";
+        updateInputPreview();
+        input.focus();
+      }
+    });
+
+    document.querySelectorAll(".numpad-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("answerInput");
+        if (!input.disabled) {
+          input.value += btn.dataset.key;
+          updateInputPreview();
+          input.focus();
         }
       });
+    });
 
-      // グローバルキーボード入力
-      document.addEventListener("keydown", (e) => {
-        const isPlaying = !document.getElementById("screenPlay").classList.contains("hidden");
-        if (!isPlaying) return;
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+    document.addEventListener("keydown", (e) => {
+      if (!state.isPlaying) return;
 
-        if (e.key === "Enter") {
-          e.preventDefault();
-          submitAnswer();
-          return;
-        }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitAnswer();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        document.getElementById("clearKeyBtn").click();
+      } else if ((e.key === "r" || e.key === "R") && state.gameMode !== "sudden") {
+        e.preventDefault();
+        playCurrentQuestionAudio();
+      }
+    });
 
-        if (e.key.toLowerCase() === "r" || e.key === " ") {
-          e.preventDefault();
-          tryReplayCurrentNumber();
-          if (!isTransitioning) answerInput.focus();
-          return;
-        }
-
-        if (isTransitioning) return;
-
-        if (e.key >= "0" && e.key <= "9") {
-          if (document.activeElement !== answerInput) {
-            e.preventDefault();
-            answerInput.focus();
-            const nextRaw = answerInput.value.replace(/[^0-9]/g, "") + e.key;
-            applyFormattedInput(nextRaw, nextRaw.length);
-          }
-          return;
-        }
-
-        if (e.key === "Backspace" || e.key === "Delete") {
-          if (document.activeElement !== answerInput) {
-            e.preventDefault();
-            answerInput.focus();
-            const nextRaw = answerInput.value.replace(/[^0-9]/g, "").slice(0, -1);
-            applyFormattedInput(nextRaw, nextRaw.length);
-          }
-          return;
-        }
-
-        if (e.key === "Escape") {
-          e.preventDefault();
-          applyFormattedInput("", 0);
-          answerInput.focus();
-        }
-      });
-
-      // 画面内テンキー
-      document.querySelectorAll(".numpad-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          if (isTransitioning) return;
-          const nextRaw = answerInput.value.replace(/[^0-9]/g, "") + btn.dataset.key;
-          answerInput.focus();
-          applyFormattedInput(nextRaw, nextRaw.length);
-        });
-      });
-
-      document.getElementById("clearKeyBtn").addEventListener("click", () => {
-        if (isTransitioning) return;
-        answerInput.focus();
-        applyFormattedInput("", 0);
-      });
-
-      document.getElementById("submitAnswerBtn").addEventListener("click", submitAnswer);
-
-      fetchRankings("all");
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initApp);
-    } else {
-      initApp();
-    }
+    // 初期ロード
+    selectLanguage("vi");
+    loadRankings();
   </script>
 </body>
 </html>
