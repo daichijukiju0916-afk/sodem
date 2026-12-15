@@ -195,9 +195,9 @@
             <button type="button" data-rate="1.2" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">1.2x</button>
           </div>
           <button type="button" id="testVoiceBtn"
-            class="text-xs font-bold text-red-600 hover:text-red-700 bg-white px-3 py-1.5 rounded-lg border border-red-200 shadow-sm active:scale-95 transition">
-            🔊 音声テスト (1京2345兆)
-          </button>
+  class="text-xs font-bold text-red-600 hover:text-red-700 bg-white px-3 py-1.5 rounded-lg border border-red-200 shadow-sm active:scale-95 transition">
+  🔊 音声テスト (12,345)
+</button>
         </div>
         <p id="voiceBrowserHint" class="hidden text-[11px] text-amber-800 bg-amber-100/80 px-3 py-1.5 rounded-lg">
           💡 この言語の音声がPCに未インストールの場合、<b>Microsoft Edge</b> で開くとオンライン音声で自動再生されます。
@@ -1034,7 +1034,7 @@
       document.getElementById("testVoiceBtn").addEventListener("click", () => {
         const meta = getLanguageMeta(state.lang);
         const actualDialect = state.viDialect === "mix" ? "north" : state.viDialect;
-        const script = buildSpeechScript("12345000000000000", state.lang, actualDialect);
+        const script = buildSpeechScript("12345", state.lang, actualDialect);
         speakText(script, meta.bcp47, state.rate);
       });
 
