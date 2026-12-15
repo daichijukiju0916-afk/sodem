@@ -53,13 +53,13 @@
             class="gmode-btn active p-2.5 rounded-2xl border-2 border-red-600 bg-red-600 text-white text-center transition">
             <div class="text-base">🔥</div>
             <div class="font-black text-xs md:text-sm">通常モード</div>
-            <div class="text-[10px] opacity-90">3ミス失格・順位登録</div>
+            <div class="text-[10px] opacity-90">再再生OK・3ミス失格</div>
           </button>
           <button type="button" data-gmode="sudden"
             class="gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-purple-400 text-center transition">
             <div class="text-base">⚡</div>
             <div class="font-black text-xs md:text-sm">一発勝負</div>
-            <div class="text-[10px] text-slate-500">1ミス即失格・専用順位</div>
+            <div class="text-[10px] text-slate-500">再再生なし・3ミス失格</div>
           </button>
           <button type="button" data-gmode="practice"
             class="gmode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:border-emerald-400 text-center transition">
@@ -226,11 +226,11 @@
           <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
             <button type="button" id="rankModeNormalBtn"
               class="py-1.5 rounded-lg text-xs font-black bg-white text-red-600 shadow-sm transition">
-              🔥 通常ランキング（3ミス制）
+              🔥 通常ランキング（再再生OK）
             </button>
             <button type="button" id="rankModeSuddenBtn"
               class="py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
-              ⚡ 一発勝負ランキング（即失格）
+              ⚡ 一発勝負ランキング（再再生なし）
             </button>
           </div>
 
@@ -331,12 +331,12 @@
       <div class="flex flex-col items-center justify-center py-2 space-y-2">
         <button id="replayBtn" type="button"
           class="w-20 h-20 rounded-full bg-gradient-to-br from-red-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition">
-          <span class="text-3xl">🔊</span>
-          <span class="text-[10px] font-bold mt-0.5">再再生 [R]</span>
+          <span id="replayBtnIcon" class="text-3xl">🔊</span>
+          <span id="replayBtnText" class="text-[10px] font-bold mt-0.5">再再生 [R]</span>
         </button>
         <!-- 練習モード用カンペ表示欄 -->
         <div id="practiceScriptDisplay" class="hidden w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-center text-xs font-bold text-emerald-900 break-words"></div>
-        <p class="text-[11px] font-bold text-slate-400">
+        <p id="keyboardHint" class="text-[11px] font-bold text-slate-400 text-center">
           キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 /
           <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 /
           <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">R</kbd> 再再生
@@ -636,9 +636,9 @@
     let practiceConfig = { minDigits: 3, maxDigits: 6, stepUp: true, showScript: false };
 
     function getAllowedFails() {
-      if (selectedGameMode === "sudden") return 1;
-      if (selectedGameMode === "normal") return 3;
-      return Infinity;
+      // 通常モード・一発勝負モードともにライフ3つ（3ミスで失格）
+      if (selectedGameMode === "practice") return Infinity;
+      return 3;
     }
 
     function generateRandomNumberString(digits) {
@@ -688,7 +688,9 @@
       });
     }
 
-    function speakCurrentNumber() {
+    function tryReplayCurrentNumber() {
+      // 一発勝負モードでは繰り返し再生を禁止
+      if (selectedGameMode === "sudden") return;
       speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
     }
 
@@ -720,7 +722,7 @@
         startBtn.textContent = "🔥 通常モードをスタート！";
         startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition";
       } else if (selectedGameMode === "sudden") {
-        startBtn.textContent = "⚡ 一発勝負をスタート！（1ミス即終了）";
+        startBtn.textContent = "⚡ 一発勝負をスタート！（再再生なし・3ミス失格）";
         startBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-black text-lg shadow-lg shadow-purple-500/30 active:scale-[0.99] transition";
       } else {
         startBtn.textContent = "🎯 練習モードをスタート！";
@@ -799,6 +801,26 @@
         langBadge.textContent = `${langMeta.flag} ${langMeta.name}`;
       }
 
+      // 再再生ボタン＆キーヒントの表示切替（一発勝負モードでは再再生ロック）
+      const replayBtn = document.getElementById("replayBtn");
+      const replayIcon = document.getElementById("replayBtnIcon");
+      const replayText = document.getElementById("replayBtnText");
+      const keyboardHint = document.getElementById("keyboardHint");
+
+      if (selectedGameMode === "sudden") {
+        replayBtn.disabled = true;
+        replayBtn.className = "w-20 h-20 rounded-full bg-purple-100 border-2 border-purple-300 text-purple-700 flex flex-col items-center justify-center shadow-sm cursor-not-allowed";
+        replayIcon.textContent = "🎧";
+        replayText.textContent = "1回のみ";
+        keyboardHint.innerHTML = `<span class="text-purple-700">⚡ 一発勝負モード：音声は最初の1回のみ再生されます</span>（<kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Esc</kbd> クリア）`;
+      } else {
+        replayBtn.disabled = false;
+        replayBtn.className = "w-20 h-20 rounded-full bg-gradient-to-br from-red-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition";
+        replayIcon.textContent = "🔊";
+        replayText.textContent = "再再生 [R]";
+        keyboardHint.innerHTML = `キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 / <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">R</kbd> 再再生`;
+      }
+
       // 練習モード時のカンペ表示
       const scriptEl = document.getElementById("practiceScriptDisplay");
       if (selectedGameMode === "practice" && selectedLangId === "vi" && practiceConfig.showScript) {
@@ -821,7 +843,8 @@
       document.getElementById("feedbackBanner").classList.add("hidden");
 
       startTimer();
-      speakCurrentNumber();
+      // 問題開始時の1回再生
+      speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
     }
 
     function submitAnswer() {
@@ -872,7 +895,7 @@
       wrapper.classList.add("animate-shake");
       setTimeout(() => wrapper.classList.remove("animate-shake"), 350);
 
-      // 練習モードなら失格なし・音声聴き直し＆手動で次へ
+      // 練習モードなら失格なし・手動で次へ
       if (selectedGameMode === "practice") {
         const viScript = selectedLangId === "vi"
           ? `<div class="text-xs text-slate-600 mt-1">${numberToVietnamese(currentTargetNumber, currentQuestionDialect)}</div>`
@@ -884,7 +907,7 @@
         return;
       }
 
-      // 通常 / 一発勝負モード
+      // 通常 / 一発勝負モード（どちらも3ミス失格）
       failedQuestions++;
       updateLivesUI();
       const maxFails = getAllowedFails();
@@ -914,13 +937,13 @@
 
       const badge = document.getElementById("resultModeBadge");
       if (selectedGameMode === "sudden") {
-        badge.textContent = "⚡ 一発勝負モード（1ミス即失格）";
+        badge.textContent = "⚡ 一発勝負モード（再再生なし・3ミス失格）";
         badge.className = "inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-black";
       } else if (selectedGameMode === "practice") {
         badge.textContent = "🎯 練習モード終了（記録なし）";
         badge.className = "inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black";
       } else {
-        badge.textContent = "🔥 通常モード（3ミス失格）";
+        badge.textContent = "🔥 通常モード（再再生OK・3ミス失格）";
         badge.className = "inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black";
       }
 
@@ -1194,9 +1217,9 @@
         fetchRankings(document.getElementById("rankFilterSelect").value);
       });
 
-      // 再再生ボタン
+      // 再再生ボタン（一発勝負モードでは無視）
       document.getElementById("replayBtn").addEventListener("click", () => {
-        speakCurrentNumber();
+        tryReplayCurrentNumber();
         if (!isTransitioning) document.getElementById("answerInput").focus();
       });
 
@@ -1259,7 +1282,7 @@
 
         if (e.key.toLowerCase() === "r" || e.key === " ") {
           e.preventDefault();
-          speakCurrentNumber();
+          tryReplayCurrentNumber();
           if (!isTransitioning) answerInput.focus();
           return;
         }
