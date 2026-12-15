@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Số Đếm! 28 - 外大28言語対応・数字リスニング＆タイピング</title>
+  <%= csrf_meta_tags %>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #ffedd5 100%);
+      min-height: 100vh;
+    }
+    .font-mono-num {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(218, 37, 29, 0.5); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(218, 37, 29, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(218, 37, 29, 0); }
+    }
+    .speaking-pulse {
+      animation: pulse-ring 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-center p-4">
+
+  <div class="w-full max-w-2xl bg-white/95 backdrop-blur shadow-xl rounded-3xl border border-amber-200/80 overflow-hidden">
+    <!-- ヘッダー -->
+    <header class="bg-gradient-to-r from-red-600 to-amber-500 text-white px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span id="headerFlag" class="text-2xl">🇻🇳</span>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight leading-none">Số Đếm! <span class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-md ml-1">外大28言語版</span></h1>
+          <p class="text-xs text-amber-100 mt-0.5">1問1発勝負・3問ミスで失格</p>
+        </div>
+      </div>
+      <div id="voiceStatusBadge" class="text-xs bg-white/20 px-3 py-1 rounded-full font-medium">
+        音声確認中...
+      </div>
+    </header>
+
+    <!-- ① スタート画面 -->
+    <section id="screenStart" class="p-6 md:p-8 space-y-5">
+      <div class="text-center space-y-1.5">
+        <h2 class="text-2xl font-black text-slate-800">聞き取って、素早く打ち込め！</h2>
+        <p class="text-xs md:text-sm text-slate-600">
+          1桁からスタートし、1問ごとに桁数アップ。<br>
+          <span class="font-bold text-slate-800">やり直しなしの一発勝負</span> ／ <span class="font-bold text-red-600">3問ミスで失格</span>！
+        </p>
+      </div>
+
+      <!-- プレイヤー名 & 言語設定 -->
+      <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/60 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">プレイヤー名（ランキング用）</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="例: 外大太郎 / Hà Nội"
+            class="w-full px-4 py-2 rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 font-bold text-slate-800 text-sm">
+        </div>
+
+        <!-- 専攻言語選択（外大28言語をHTMLに直接記述） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="languageSelect" class="text-xs font-bold text-slate-600">専攻言語（東京外国語大学 全28専攻）</label>
+            <span id="langCodeTag" class="text-[11px] font-mono-num text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">vi-VN</span>
+          </div>
+          <select id="languageSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-800 focus:outline-none focus:border-red-500 font-bold text-sm appearance-auto">
+            <optgroup label="── 東南アジア（8言語） ──">
+              <option value="vi" selected>🇻🇳 ベトナム語</option>
+              <option value="id">🇮🇩 インドネシア語</option>
+              <option value="ms">🇲🇾 マレーシア語</option>
+              <option value="fil">🇵🇭 フィリピン語（タガログ語）</option>
+              <option value="th">🇹🇭 タイ語</option>
+              <option value="lo">🇱🇦 ラオス語</option>
+              <option value="km">🇰🇭 カンボジア語（クメール語）</option>
+              <option value="my">🇲🇲 ビルマ語（ミャンマー語）</option>
+            </optgroup>
+            <optgroup label="── 東アジア（4言語） ──">
+              <option value="zh">🇨🇳 中国語</option>
+              <option value="ko">🇰🇷 朝鮮語</option>
+              <option value="mn">🇲🇳 モンゴル語</option>
+              <option value="ja">🇯🇵 日本語</option>
+            </optgroup>
+            <optgroup label="── 南・西アジア（6言語） ──">
+              <option value="hi">🇮🇳 ヒンディー語</option>
+              <option value="ur">🇵🇰 ウルドゥー語</option>
+              <option value="bn">🇧🇩 ベンガル語</option>
+              <option value="ar">🇸🇦 アラビア語</option>
+              <option value="fa">🇮🇷 ペルシア語</option>
+              <option value="tr">🇹🇷 トルコ語</option>
+            </optgroup>
+            <optgroup label="── 中央アジア（1言語） ──">
+              <option value="uz">🇺🇿 ウズベク語（中央アジア）</option>
+            </optgroup>
+            <optgroup label="── ヨーロッパ・アメリカ（9言語） ──">
+              <option value="en">🇬🇧 英語</option>
+              <option value="de">🇩🇪 ドイツ語</option>
+              <option value="fr">🇫🇷 フランス語</option>
+              <option value="it">🇮🇹 イタリア語</option>
+              <option value="es">🇪🇸 スペイン語</option>
+              <option value="pt">🇧🇷 ポルトガル語</option>
+              <option value="ru">🇷🇺 ロシア語</option>
+              <option value="pl">🇵🇱 ポーランド語</option>
+              <option value="cs">🇨🇿 チェコ語</option>
+            </optgroup>
+          </select>
+
+          <!-- クイック選択ショートカット -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-quick-lang="vi" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white">🇻🇳 ベトナム語</button>
+            <button type="button" data-quick-lang="en" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇬🇧 英語</button>
+            <button type="button" data-quick-lang="zh" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇨🇳 中国語</button>
+            <button type="button" data-quick-lang="ko" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇰🇷 朝鮮語</button>
+            <button type="button" data-quick-lang="fr" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇫🇷 フランス語</button>
+            <button type="button" data-quick-lang="es" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇪🇸 スペイン語</button>
+            <button type="button" data-quick-lang="ru" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇷🇺 ロシア語</button>
+            <button type="button" data-quick-lang="ar" class="quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400">🇸🇦 アラビア語</button>
+          </div>
+        </div>
+
+        <!-- ベトナム語専用：方言選択 -->
+        <div id="vietnameseDialectBox" class="pt-1">
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">ベトナム語 方言モード</label>
+          <div class="grid grid-cols-3 gap-2" id="dialectSelector">
+            <button type="button" data-dialect="north"
+              class="dialect-btn active py-2 px-2 rounded-xl border-2 border-red-600 bg-red-600 text-white font-bold text-xs transition">
+              🏔️ 北部<span class="block text-[10px] font-normal opacity-90">ハノイ (nghìn/linh)</span>
+            </button>
+            <button type="button" data-dialect="south"
+              class="dialect-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs hover:border-amber-400 transition">
+              🌴 南部<span class="block text-[10px] font-normal text-slate-500">ホーチミン (ngàn/lẻ)</span>
+            </button>
+            <button type="button" data-dialect="mix"
+              class="dialect-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs hover:border-amber-400 transition">
+              🔀 ミックス<span class="block text-[10px] font-normal text-slate-500">毎回ランダム出題</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 読み上げ速度 & テスト -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-200/60">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-600">速度:</span>
+            <button type="button" data-rate="0.8" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">0.8x</button>
+            <button type="button" data-rate="1.0" class="rate-btn active px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 border border-amber-500 text-white">1.0x</button>
+            <button type="button" data-rate="1.2" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700">1.2x</button>
+          </div>
+          <button type="button" id="testVoiceBtn"
+            class="text-xs font-bold text-red-600 hover:text-red-700 bg-white px-3 py-1.5 rounded-lg border border-red-200 shadow-sm active:scale-95 transition">
+            🔊 音声テスト (123)
+          </button>
+        </div>
+        <p id="voiceBrowserHint" class="hidden text-[11px] text-amber-800 bg-amber-100/80 px-3 py-1.5 rounded-lg">
+          💡 この言語の音声がPCに未インストールの場合、<b>Microsoft Edge</b> で開くとオンライン音声で自動再生されます。
+        </p>
+      </div>
+
+      <!-- スタートボタン -->
+      <button id="startGameBtn"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-black text-lg shadow-lg shadow-red-500/30 active:scale-[0.99] transition">
+        ゲームスタート！
+      </button>
+
+      <!-- タブ切替（ランキング / ベトナム語聴き比べ図鑑） -->
+      <div class="pt-1">
+        <div class="flex border-b border-slate-200 mb-3">
+          <button type="button" id="tabRankingBtn" class="flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600">
+            🏆 ランキング
+          </button>
+          <button type="button" id="tabCompareBtn" class="flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+            🎧 ベトナム語 北部 vs 南部
+          </button>
+        </div>
+
+        <!-- ランキングパネル -->
+        <div id="panelRanking" class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-500">部門絞り込み:</span>
+            <select id="rankFilterSelect" class="text-xs font-bold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none appearance-auto">
+              <option value="all">🌐 すべての言語</option>
+              <option value="vi-all">🇻🇳 ベトナム語（全部門）</option>
+              <option value="vi-north">🏔️ ベトナム語（北部）</option>
+              <option value="vi-south">🌴 ベトナム語（南部）</option>
+              <option value="vi-mix">🔀 ベトナム語（ミックス）</option>
+              <option value="id">🇮🇩 インドネシア語</option>
+              <option value="ms">🇲🇾 マレーシア語</option>
+              <option value="fil">🇵🇭 フィリピン語</option>
+              <option value="th">🇹🇭 タイ語</option>
+              <option value="lo">🇱🇦 ラオス語</option>
+              <option value="km">🇰🇭 カンボジア語</option>
+              <option value="my">🇲🇲 ビルマ語</option>
+              <option value="zh">🇨🇳 中国語</option>
+              <option value="ko">🇰🇷 朝鮮語</option>
+              <option value="mn">🇲🇳 モンゴル語</option>
+              <option value="ja">🇯🇵 日本語</option>
+              <option value="hi">🇮🇳 ヒンディー語</option>
+              <option value="ur">🇵🇰 ウルドゥー語</option>
+              <option value="bn">🇧🇩 ベンガル語</option>
+              <option value="ar">🇸🇦 アラビア語</option>
+              <option value="fa">🇮🇷 ペルシア語</option>
+              <option value="tr">🇹🇷 トルコ語</option>
+              <option value="uz">🇺🇿 ウズベク語</option>
+              <option value="en">🇬🇧 英語</option>
+              <option value="de">🇩🇪 ドイツ語</option>
+              <option value="fr">🇫🇷 フランス語</option>
+              <option value="it">🇮🇹 イタリア語</option>
+              <option value="es">🇪🇸 スペイン語</option>
+              <option value="pt">🇧🇷 ポルトガル語</option>
+              <option value="ru">🇷🇺 ロシア語</option>
+              <option value="pl">🇵🇱 ポーランド語</option>
+              <option value="cs">🇨🇿 チェコ語</option>
+            </select>
+          </div>
+          <div id="rankingList" class="divide-y divide-slate-100 max-h-56 overflow-y-auto bg-slate-50/70 rounded-xl border border-slate-200/70 px-3">
+            <p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>
+          </div>
+        </div>
+
+        <!-- 聴き比べミニ図鑑パネル -->
+        <div id="panelCompare" class="hidden space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-sm text-slate-800">1,000</span>
+              <p class="text-slate-500 mt-0.5">北部: <b>một nghìn</b> / 南部: <b>một ngàn</b></p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="playViCompare(1000, 'north')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold hover:bg-red-200">🔊 北部</button>
+              <button type="button" onclick="playViCompare(1000, 'south')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold hover:bg-emerald-200">🔊 南部</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-sm text-slate-800">105</span>
+              <p class="text-slate-500 mt-0.5">北部: <b>một trăm linh năm</b> / 南部: <b>một trăm lẻ năm</b></p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="playViCompare(105, 'north')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold hover:bg-red-200">🔊 北部</button>
+              <button type="button" onclick="playViCompare(105, 'south')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold hover:bg-emerald-200">🔊 南部</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-sm text-slate-800">25</span>
+              <p class="text-slate-500 mt-0.5">北部: <b>hai mươi lăm</b> / 南部: <b>hai lăm</b> (mươi省略)</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="playViCompare(25, 'north')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold hover:bg-red-200">🔊 北部</button>
+              <button type="button" onclick="playViCompare(25, 'south')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold hover:bg-emerald-200">🔊 南部</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② プレイ画面 -->
+    <section id="screenPlay" class="hidden p-6 md:p-8 space-y-4">
+      <!-- ステータスバー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 px-4 py-2.5 rounded-2xl">
+        <div class="flex items-center gap-2">
+          <span id="stageBadge" class="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full">
+            第1問（1桁）
+          </span>
+          <span id="currentLangBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
+            🇻🇳 ベトナム語 (北部)
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="livesDisplay" class="text-base tracking-wider" title="残りライフ（3問ミスで失格）">❤️❤️❤️</div>
+          <div id="liveTimer" class="font-mono-num font-black text-slate-700 text-base w-14 text-right">0.00s</div>
+        </div>
+      </div>
+
+      <!-- スピーカー＆再生ボタン -->
+      <div class="flex flex-col items-center justify-center py-2 space-y-2">
+        <button id="replayBtn" type="button"
+          class="w-20 h-20 rounded-full bg-gradient-to-br from-red-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition">
+          <span class="text-3xl">🔊</span>
+          <span class="text-[10px] font-bold mt-0.5">再再生 [R]</span>
+        </button>
+        <p class="text-[11px] font-bold text-slate-400">
+          キーボード操作: <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">0-9</kbd> 入力 /
+          <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">Enter</kbd> 決定 /
+          <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-slate-600">R</kbd> 再再生
+        </p>
+      </div>
+
+      <!-- 入力ディスプレイ -->
+      <div id="inputBoxWrapper" class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-1 shadow-inner">
+        <div class="flex justify-between items-center text-[11px] text-slate-400 px-1">
+          <span>入力中: <strong id="typedLength" class="text-amber-400">0</strong> / <span id="targetLength">1</span> 桁</span>
+          <span id="formattedPreview" class="font-mono-num text-slate-300">---</span>
+        </div>
+        <input id="answerInput" type="text" inputmode="numeric" autocomplete="off" placeholder="数字を入力"
+          class="w-full bg-transparent text-center text-3xl md:text-4xl font-mono-num font-black tracking-wider text-amber-300 focus:outline-none placeholder:text-slate-600">
+      </div>
+
+      <!-- フィードバック表示エリア -->
+      <div id="feedbackBanner" class="hidden rounded-xl p-3 text-center text-sm font-bold"></div>
+
+      <!-- 画面内テンキー -->
+      <div class="grid grid-cols-3 gap-2 pt-1 select-none">
+        <button type="button" data-key="7" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">7</button>
+        <button type="button" data-key="8" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">8</button>
+        <button type="button" data-key="9" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">9</button>
+        <button type="button" data-key="4" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">4</button>
+        <button type="button" data-key="5" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">5</button>
+        <button type="button" data-key="6" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">6</button>
+        <button type="button" data-key="1" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">1</button>
+        <button type="button" data-key="2" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">2</button>
+        <button type="button" data-key="3" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">3</button>
+        <button type="button" id="clearKeyBtn" class="py-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm">クリア [Esc]</button>
+        <button type="button" data-key="0" class="numpad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-mono-num font-black text-xl text-slate-800">0</button>
+        <button type="button" id="submitAnswerBtn" class="py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-base shadow">決定 ↵</button>
+      </div>
+    </section>
+
+    <!-- ③ リザルト画面 -->
+    <section id="screenResult" class="hidden p-6 md:p-8 space-y-5">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-black">DISQUALIFIED（3問ミスで失格）</span>
+        <h2 class="text-2xl font-black text-slate-800 pt-1">チャレンジ結果</h2>
+        <p id="resultLangSubtitle" class="text-xs font-bold text-slate-500"></p>
+      </div>
+
+      <!-- スコアサマリー -->
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-slate-500">正解数</div>
+          <div id="resCorrectCount" class="text-2xl font-black text-red-600 font-mono-num mt-0.5">0問</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-slate-500">到達桁数</div>
+          <div id="resMaxDigits" class="text-2xl font-black text-slate-800 font-mono-num mt-0.5">1桁</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-slate-500">平均タイム</div>
+          <div id="resAvgTime" class="text-2xl font-black text-emerald-600 font-mono-num mt-0.5">0.00s</div>
+        </div>
+      </div>
+
+      <p id="saveStatusText" class="text-center text-xs font-bold text-emerald-600"></p>
+
+      <!-- 全問レビュー -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold text-slate-600">全問レビュー（タップで音声を再確認できます）</h3>
+        <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="backToTitleBtn" type="button"
+          class="py-3.5 rounded-2xl border-2 border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition">
+          タイトル・順位表へ
+        </button>
+        <button id="retryGameBtn" type="button"
+          class="py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black shadow-lg shadow-red-500/25 transition">
+          もう一度挑戦！
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 東京外国語大学 全28専攻言語マスターデータ
+    // ==========================================
+    const TUFS_LANGUAGES = [
+      { id: "vi", name: "ベトナム語", flag: "🇻🇳", bcp47: "vi-VN" },
+      { id: "id", name: "インドネシア語", flag: "🇮🇩", bcp47: "id-ID" },
+      { id: "ms", name: "マレーシア語", flag: "🇲🇾", bcp47: "ms-MY" },
+      { id: "fil", name: "フィリピン語（タガログ語）", flag: "🇵🇭", bcp47: "fil-PH" },
+      { id: "th", name: "タイ語", flag: "🇹🇭", bcp47: "th-TH" },
+      { id: "lo", name: "ラオス語", flag: "🇱🇦", bcp47: "lo-LA" },
+      { id: "km", name: "カンボジア語（クメール語）", flag: "🇰🇭", bcp47: "km-KH" },
+      { id: "my", name: "ビルマ語（ミャンマー語）", flag: "🇲🇲", bcp47: "my-MM" },
+      { id: "zh", name: "中国語", flag: "🇨🇳", bcp47: "zh-CN" },
+      { id: "ko", name: "朝鮮語", flag: "🇰🇷", bcp47: "ko-KR" },
+      { id: "mn", name: "モンゴル語", flag: "🇲🇳", bcp47: "mn-MN" },
+      { id: "ja", name: "日本語", flag: "🇯🇵", bcp47: "ja-JP" },
+      { id: "hi", name: "ヒンディー語", flag: "🇮🇳", bcp47: "hi-IN" },
+      { id: "ur", name: "ウルドゥー語", flag: "🇵🇰", bcp47: "ur-PK" },
+      { id: "bn", name: "ベンガル語", flag: "🇧🇩", bcp47: "bn-BD" },
+      { id: "ar", name: "アラビア語", flag: "🇸🇦", bcp47: "ar-SA" },
+      { id: "fa", name: "ペルシア語", flag: "🇮🇷", bcp47: "fa-IR" },
+      { id: "tr", name: "トルコ語", flag: "🇹🇷", bcp47: "tr-TR" },
+      { id: "uz", name: "ウズベク語（中央アジア）", flag: "🇺🇿", bcp47: "uz-UZ" },
+      { id: "en", name: "英語", flag: "🇬🇧", bcp47: "en-US" },
+      { id: "de", name: "ドイツ語", flag: "🇩🇪", bcp47: "de-DE" },
+      { id: "fr", name: "フランス語", flag: "🇫🇷", bcp47: "fr-FR" },
+      { id: "it", name: "イタリア語", flag: "🇮🇹", bcp47: "it-IT" },
+      { id: "es", name: "スペイン語", flag: "🇪🇸", bcp47: "es-ES" },
+      { id: "pt", name: "ポルトガル語", flag: "🇧🇷", bcp47: "pt-BR" },
+      { id: "ru", name: "ロシア語", flag: "🇷🇺", bcp47: "ru-RU" },
+      { id: "pl", name: "ポーランド語", flag: "🇵🇱", bcp47: "pl-PL" },
+      { id: "cs", name: "チェコ語", flag: "🇨🇿", bcp47: "cs-CZ" }
+    ];
+
+    function getLanguageMeta(langId) {
+      return TUFS_LANGUAGES.find(l => l.id === langId) || TUFS_LANGUAGES[0];
+    }
+
+    // ==========================================
+    // 2. ベトナム語数値変換エンジン（1〜15桁・北部/南部対応）
+    // ==========================================
+    const DIGITS_VI = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+
+    function readThreeDigitsVi(numStr, hasHigherBlocks, dialect) {
+      const n = numStr.padStart(3, "0");
+      const h = parseInt(n[0], 10);
+      const t = parseInt(n[1], 10);
+      const u = parseInt(n[2], 10);
+      if (h === 0 && t === 0 && u === 0) return "";
+
+      const parts = [];
+      const isNorth = dialect === "north";
+
+      if (h > 0 || hasHigherBlocks) {
+        parts.push(DIGITS_VI[h] + " trăm");
+      }
+
+      if (t === 0) {
+        if (u > 0) {
+          if (h > 0 || hasHigherBlocks) {
+            parts.push(isNorth ? "linh" : "lẻ");
+          }
+          parts.push(DIGITS_VI[u]);
+        }
+      } else if (t === 1) {
+        parts.push("mười");
+        if (u === 5) parts.push("lăm");
+        else if (u > 0) parts.push(DIGITS_VI[u]);
+      } else {
+        if (isNorth) {
+          parts.push(DIGITS_VI[t] + " mươi");
+        } else {
+          parts.push(u === 0 ? DIGITS_VI[t] + " mươi" : DIGITS_VI[t]);
+        }
+        if (u === 1) parts.push("mốt");
+        else if (u === 4) parts.push("tư");
+        else if (u === 5) parts.push("lăm");
+        else if (u > 0) parts.push(DIGITS_VI[u]);
+      }
+
+      return parts.join(" ");
+    }
+
+    function numberToVietnamese(numStr, dialect = "north") {
+      const clean = numStr.replace(/^0+/, "") || "0";
+      if (clean === "0") return "không";
+
+      const blocks = [];
+      for (let i = clean.length; i > 0; i -= 3) {
+        blocks.unshift(clean.slice(Math.max(0, i - 3), i));
+      }
+
+      const unitNames = dialect === "north"
+        ? ["", "nghìn", "triệu", "tỷ", "nghìn tỷ"]
+        : ["", "ngàn", "triệu", "tỷ", "ngàn tỷ"];
+
+      const resultParts = [];
+      const totalBlocks = blocks.length;
+
+      blocks.forEach((blk, idx) => {
+        const powerIdx = totalBlocks - 1 - idx;
+        const val = parseInt(blk, 10);
+        if (val === 0) return;
+
+        const hasHigher = idx > 0;
+        const text = readThreeDigitsVi(blk, hasHigher, dialect);
+        const unit = unitNames[powerIdx] || "";
+        resultParts.push(unit ? `${text} ${unit}` : text);
+      });
+
+      return resultParts.join(" ").trim();
+    }
+
+    // ==========================================
+    // 3. 多言語 Web Speech API 音声エンジン
+    // ==========================================
+    let allVoices = [];
+    let speechRate = 1.0;
+    let selectedLangId = "vi";
+
+    function findVoicesForLang(bcp47) {
+      const prefix = bcp47.split("-")[0].toLowerCase();
+      return allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    }
+
+    function updateSelectedLanguageUI() {
+      const selectEl = document.getElementById("languageSelect");
+      if (!selectEl) return;
+
+      const langMeta = getLanguageMeta(selectedLangId);
+      selectEl.value = selectedLangId;
+      document.getElementById("headerFlag").textContent = langMeta.flag;
+      document.getElementById("langCodeTag").textContent = langMeta.bcp47;
+
+      document.getElementById("vietnameseDialectBox").classList.toggle("hidden", selectedLangId !== "vi");
+
+      document.querySelectorAll(".quick-lang-btn").forEach(btn => {
+        const active = btn.dataset.quickLang === selectedLangId;
+        btn.className = active
+          ? "quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white"
+          : "quick-lang-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:border-amber-400";
+      });
+
+      const matched = findVoicesForLang(langMeta.bcp47);
+      const badge = document.getElementById("voiceStatusBadge");
+      const hint = document.getElementById("voiceBrowserHint");
+
+      if (matched.length > 0) {
+        badge.textContent = `${langMeta.flag} 音声OK (${matched.length}種)`;
+        badge.className = "text-xs bg-emerald-500/30 border border-emerald-200/40 px-3 py-1 rounded-full font-bold";
+        hint.classList.add("hidden");
+      } else {
+        badge.textContent = `⚠️ ${langMeta.bcp47} 音声未検出`;
+        badge.className = "text-xs bg-amber-900/40 px-3 py-1 rounded-full font-bold";
+        hint.classList.remove("hidden");
+      }
+    }
+
+    function loadVoices() {
+      allVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      updateSelectedLanguageUI();
+    }
+
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speakNumber(numStr, langId, viDialect = "north") {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+
+      const langMeta = getLanguageMeta(langId);
+      const speechText = langId === "vi"
+        ? numberToVietnamese(numStr, viDialect)
+        : String(numStr);
+
+      const utter = new SpeechSynthesisUtterance(speechText);
+      utter.lang = langMeta.bcp47;
+      utter.rate = speechRate;
+
+      const matchedVoices = findVoicesForLang(langMeta.bcp47);
+      if (matchedVoices.length > 0) {
+        if (langId === "vi" && viDialect === "south" && matchedVoices.length > 1) {
+          utter.voice = matchedVoices[1];
+        } else {
+          utter.voice = matchedVoices[0];
+        }
+      }
+
+      const replayBtn = document.getElementById("replayBtn");
+      utter.onstart = () => replayBtn && replayBtn.classList.add("speaking-pulse");
+      utter.onend = () => replayBtn && replayBtn.classList.remove("speaking-pulse");
+      utter.onerror = () => replayBtn && replayBtn.classList.remove("speaking-pulse");
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    window.playViCompare = function(num, dialect) {
+      speakNumber(String(num), "vi", dialect);
+    };
+
+    window.playReviewAudio = function(numStr, langId, viDialect) {
+      speakNumber(String(numStr), langId, viDialect || "north");
+    };
+
+    // ==========================================
+    // 4. ゲーム状態管理（1問1発勝負・3問ミスで失格）
+    // ==========================================
+    const MAX_FAILED_QUESTIONS = 3;
+    const MAX_DIGITS = 15;
+
+    let selectedViDialectMode = "north"; // 'north' | 'south' | 'mix'
+    let currentQuestion = 1;
+    let failedQuestions = 0; // 失格カウント（3になったらゲームオーバー）
+    let currentTargetNumber = "";
+    let currentQuestionDialect = "north";
+    let questionStartTime = 0;
+    let timerInterval = null;
+    let isTransitioning = false;
+    let history = [];
+
+    function generateRandomNumberString(digits) {
+      const first = Math.floor(Math.random() * 9) + 1;
+      let str = String(first);
+      for (let i = 1; i < digits; i++) {
+        str += String(Math.floor(Math.random() * 10));
+      }
+      return str;
+    }
+
+    function formatWithCommas(numStr) {
+      if (!numStr) return "---";
+      return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function updateLivesUI() {
+      const remaining = Math.max(0, MAX_FAILED_QUESTIONS - failedQuestions);
+      const hearts = "❤️".repeat(remaining) + "🖤".repeat(failedQuestions);
+      document.getElementById("livesDisplay").textContent = hearts;
+    }
+
+    function startTimer() {
+      stopTimer();
+      questionStartTime = performance.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - questionStartTime) / 1000;
+        document.getElementById("liveTimer").textContent = elapsed.toFixed(2) + "s";
+      }, 40);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function switchScreen(screenId) {
+      ["screenStart", "screenPlay", "screenResult"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== screenId);
+      });
+    }
+
+    function speakCurrentNumber() {
+      speakNumber(currentTargetNumber, selectedLangId, currentQuestionDialect);
+    }
+
+    function startGame() {
+      const nameInput = document.getElementById("playerNameInput").value.trim();
+      if (nameInput) {
+        localStorage.setItem("sodem_player_name", nameInput);
+      }
+
+      currentQuestion = 1;
+      failedQuestions = 0;
+      history = [];
+      isTransitioning = false;
+
+      updateLivesUI();
+      switchScreen("screenPlay");
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      isTransitioning = false;
+
+      const digits = Math.min(currentQuestion, MAX_DIGITS);
+      currentTargetNumber = generateRandomNumberString(digits);
+
+      if (selectedLangId === "vi") {
+        currentQuestionDialect = selectedViDialectMode === "mix"
+          ? (Math.random() < 0.5 ? "north" : "south")
+          : selectedViDialectMode;
+      } else {
+        currentQuestionDialect = "standard";
+      }
+
+      const langMeta = getLanguageMeta(selectedLangId);
+      document.getElementById("stageBadge").textContent = `第${currentQuestion}問（${digits}桁）`;
+
+      const langBadge = document.getElementById("currentLangBadge");
+      if (selectedLangId === "vi") {
+        const dText = currentQuestionDialect === "north" ? "北部" : "南部";
+        langBadge.textContent = `${langMeta.flag} ${langMeta.name} (${dText})`;
+      } else {
+        langBadge.textContent = `${langMeta.flag} ${langMeta.name}`;
+      }
+
+      document.getElementById("targetLength").textContent = digits;
+      document.getElementById("typedLength").textContent = "0";
+      document.getElementById("formattedPreview").textContent = "---";
+
+      const input = document.getElementById("answerInput");
+      input.value = "";
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById("feedbackBanner").classList.add("hidden");
+
+      startTimer();
+      speakCurrentNumber();
+    }
+
+    function submitAnswer() {
+      if (isTransitioning) return;
+      const input = document.getElementById("answerInput");
+      const userVal = input.value.replace(/[^0-9]/g, "");
+      if (!userVal) return;
+
+      isTransitioning = true;
+      stopTimer();
+      input.disabled = true;
+
+      const elapsedMs = Math.round(performance.now() - questionStartTime);
+      const isCorrect = userVal === currentTargetNumber;
+      const banner = document.getElementById("feedbackBanner");
+      banner.classList.remove("hidden");
+
+      history.push({
+        questionNum: currentQuestion,
+        digits: Math.min(currentQuestion, MAX_DIGITS),
+        target: currentTargetNumber,
+        userAnswer: userVal,
+        isCorrect: isCorrect,
+        timeMs: elapsedMs,
+        langId: selectedLangId,
+        dialect: currentQuestionDialect
+      });
+
+      if (isCorrect) {
+        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
+        banner.innerHTML = `⭕ 正解！ (${(elapsedMs / 1000).toFixed(2)}秒) — <span class="font-mono-num">${formatWithCommas(currentTargetNumber)}</span>`;
+
+        setTimeout(() => {
+          currentQuestion++;
+          nextQuestion();
+        }, 1000);
+      } else {
+        failedQuestions++;
+        updateLivesUI();
+
+        const wrapper = document.getElementById("inputBoxWrapper");
+        wrapper.classList.add("animate-shake");
+        setTimeout(() => wrapper.classList.remove("animate-shake"), 350);
+
+        const remaining = MAX_FAILED_QUESTIONS - failedQuestions;
+        banner.className = "rounded-xl p-3 text-center text-sm font-bold bg-rose-100 text-rose-800 border border-rose-300";
+        banner.innerHTML = `❌ 不正解（残りライフ ${remaining}）<br>正解: <span class="font-mono-num text-base">${formatWithCommas(currentTargetNumber)}</span>（あなたの入力: ${formatWithCommas(userVal)}）`;
+
+        setTimeout(() => {
+          if (failedQuestions >= MAX_FAILED_QUESTIONS) {
+            finishGame();
+          } else {
+            currentQuestion++;
+            nextQuestion();
+          }
+        }, 1700);
+      }
+    }
+
+    function getCurrentModeCode() {
+      if (selectedLangId === "vi") {
+        return `vi-${selectedViDialectMode}`;
+      }
+      return selectedLangId;
+    }
+
+    async function finishGame() {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      switchScreen("screenResult");
+
+      const langMeta = getLanguageMeta(selectedLangId);
+      const viModeText = selectedLangId === "vi"
+        ? `（${selectedViDialectMode === 'north' ? '北部' : selectedViDialectMode === 'south' ? '南部' : 'ミックス'}）`
+        : "";
+      document.getElementById("resultLangSubtitle").textContent = `${langMeta.flag} ${langMeta.name}${viModeText} 部門`;
+
+      const correctItems = history.filter(h => h.isCorrect);
+      const correctCount = correctItems.length;
+      const maxDigitsReached = history.length > 0 ? history[history.length - 1].digits : 1;
+      const avgTimeMs = correctCount > 0
+        ? Math.round(correctItems.reduce((acc, cur) => acc + cur.timeMs, 0) / correctCount)
+        : 0;
+
+      document.getElementById("resCorrectCount").textContent = `${correctCount}問`;
+      document.getElementById("resMaxDigits").textContent = `${maxDigitsReached}桁`;
+      document.getElementById("resAvgTime").textContent = correctCount > 0 ? `${(avgTimeMs / 1000).toFixed(2)}s` : "---";
+
+      const historyEl = document.getElementById("historyList");
+      historyEl.innerHTML = history.map(item => {
+        const subText = item.langId === "vi"
+          ? `<div class="text-[11px] text-slate-500 truncate">${numberToVietnamese(item.target, item.dialect)}</div>`
+          : "";
+        const dialectTag = item.langId === "vi"
+          ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">${item.dialect === 'north' ? '🏔️北部' : '🌴南部'}</span>`
+          : "";
+
+        const audioButtons = item.langId === "vi"
+          ? `<div class="flex flex-col gap-1 shrink-0">
+               <button type="button" onclick="playViCompare('${item.target}', 'north')" class="px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 font-bold text-[11px]">🔊 北部</button>
+               <button type="button" onclick="playViCompare('${item.target}', 'south')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-[11px]">🔊 南部</button>
+             </div>`
+          : `<button type="button" onclick="playReviewAudio('${item.target}', '${item.langId}', 'standard')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs shrink-0">🔊 再生</button>`;
+
+        return `
+          <div class="p-3 rounded-xl border ${item.isCorrect ? 'bg-white border-slate-200' : 'bg-rose-50/70 border-rose-200'} flex items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span>${item.isCorrect ? '⭕' : '❌'}</span>
+                <span class="font-bold text-slate-700">第${item.questionNum}問 (${item.digits}桁)</span>
+                ${dialectTag}
+                <span class="text-slate-400 font-mono-num">${(item.timeMs / 1000).toFixed(2)}s</span>
+              </div>
+              <div class="font-mono-num font-black text-sm text-slate-800 truncate">
+                ${formatWithCommas(item.target)}
+                ${!item.isCorrect ? `<span class="text-rose-600 font-normal text-xs ml-1">(入力: ${formatWithCommas(item.userAnswer)})</span>` : ''}
+              </div>
+              ${subText}
+            </div>
+            ${audioButtons}
+          </div>
+        `;
+      }).join("");
+
+      const saveStatus = document.getElementById("saveStatusText");
+      if (correctCount > 0) {
+        const playerName = document.getElementById("playerNameInput").value.trim() || "名無し外大生";
+        saveStatus.textContent = "ランキングに記録中...";
+        try {
+          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+          const res = await fetch("/scores", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify({
+              score: {
+                player_name: playerName,
+                dialect_mode: getCurrentModeCode(),
+                correct_count: correctCount,
+                max_digits: maxDigitsReached,
+                avg_time_ms: avgTimeMs
+              }
+            })
+          });
+          if (res.ok) {
+            saveStatus.textContent = "✨ データベースのランキングに記録しました！";
+          } else {
+            saveStatus.textContent = "⚠️ 記録の保存に失敗しました";
+          }
+        } catch (e) {
+          saveStatus.textContent = "⚠️ 通信エラーにより保存できませんでした";
+        }
+      } else {
+        saveStatus.textContent = "1問以上正解するとランキングに登録されます";
+      }
+    }
+
+    // ==========================================
+    // 5. ランキング表示＆言語ラベル変換
+    // ==========================================
+    function formatModeBadge(modeCode) {
+      if (modeCode === "vi-north" || modeCode === "north") return "🇻🇳 ベトナム(北)";
+      if (modeCode === "vi-south" || modeCode === "south") return "🇻🇳 ベトナム(南)";
+      if (modeCode === "vi-mix" || modeCode === "mix") return "🇻🇳 ベトナム(MIX)";
+      const lang = TUFS_LANGUAGES.find(l => l.id === modeCode);
+      return lang ? `${lang.flag} ${lang.name}` : modeCode;
+    }
+
+    async function fetchRankings(filterMode = "all") {
+      const listEl = document.getElementById("rankingList");
+      listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">読み込み中...</p>`;
+
+      try {
+        const res = await fetch(`/scores?mode=${encodeURIComponent(filterMode)}`);
+        const data = await res.json();
+
+        if (!data || data.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">この部門はまだ記録がありません。最初の挑戦者になろう！</p>`;
+          return;
+        }
+
+        listEl.innerHTML = data.map((row, i) => {
+          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
+          return `
+            <div class="py-2.5 flex items-center justify-between text-xs gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-black w-6 text-center shrink-0">${medal}</span>
+                <span class="font-bold text-slate-800 truncate">${escapeHtml(row.player_name)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
+                  ${escapeHtml(formatModeBadge(row.dialect_mode))}
+                </span>
+              </div>
+              <div class="font-mono-num text-right shrink-0">
+                <span class="font-black text-red-600">${row.correct_count}問</span>
+                <span class="text-slate-400 text-[11px] ml-1">(${(row.avg_time_ms / 1000).toFixed(2)}s)</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        listEl.innerHTML = `<p class="text-xs text-rose-500 text-center py-6">ランキングの取得に失敗しました</p>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ==========================================
+    // 6. イベントリスナー & グローバルキーボード制御
+    // ==========================================
+    function initApp() {
+      const savedName = localStorage.getItem("sodem_player_name");
+      if (savedName) document.getElementById("playerNameInput").value = savedName;
+
+      const savedLang = localStorage.getItem("sodem_selected_lang");
+      if (savedLang && TUFS_LANGUAGES.some(l => l.id === savedLang)) {
+        selectedLangId = savedLang;
+      }
+      updateSelectedLanguageUI();
+
+      // 言語プルダウン変更
+      document.getElementById("languageSelect").addEventListener("change", (e) => {
+        selectedLangId = e.target.value;
+        localStorage.setItem("sodem_selected_lang", selectedLangId);
+        updateSelectedLanguageUI();
+      });
+
+      // クイック言語ボタン
+      document.querySelectorAll(".quick-lang-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedLangId = btn.dataset.quickLang;
+          localStorage.setItem("sodem_selected_lang", selectedLangId);
+          updateSelectedLanguageUI();
+        });
+      });
+
+      // ベトナム語方言ボタン
+      document.querySelectorAll(".dialect-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".dialect-btn").forEach(b => {
+            b.className = "dialect-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs hover:border-amber-400 transition";
+          });
+          btn.className = "dialect-btn active py-2 px-2 rounded-xl border-2 border-red-600 bg-red-600 text-white font-bold text-xs transition";
+          selectedViDialectMode = btn.dataset.dialect;
+        });
+      });
+
+      // 速度ボタン
+      document.querySelectorAll(".rate-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".rate-btn").forEach(b => {
+            b.className = "rate-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700";
+          });
+          btn.className = "rate-btn active px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 border border-amber-500 text-white";
+          speechRate = parseFloat(btn.dataset.rate);
+        });
+      });
+
+      // 音声テスト
+      document.getElementById("testVoiceBtn").addEventListener("click", () => {
+        const testDialect = selectedViDialectMode === "mix" ? "north" : selectedViDialectMode;
+        speakNumber("123", selectedLangId, testDialect);
+      });
+
+      // タブ切替
+      const tabRank = document.getElementById("tabRankingBtn");
+      const tabComp = document.getElementById("tabCompareBtn");
+      tabRank.addEventListener("click", () => {
+        tabRank.className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
+        tabComp.className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+        document.getElementById("panelRanking").classList.remove("hidden");
+        document.getElementById("panelCompare").classList.add("hidden");
+      });
+      tabComp.addEventListener("click", () => {
+        tabComp.className = "flex-1 py-2 text-sm font-bold border-b-2 border-red-600 text-red-600";
+        tabRank.className = "flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+        document.getElementById("panelCompare").classList.remove("hidden");
+        document.getElementById("panelRanking").classList.add("hidden");
+      });
+
+      // ランキングフィルタ
+      document.getElementById("rankFilterSelect").addEventListener("change", (e) => {
+        fetchRankings(e.target.value);
+      });
+
+      // ゲーム開始・再挑戦・タイトル戻り
+      document.getElementById("startGameBtn").addEventListener("click", startGame);
+      document.getElementById("retryGameBtn").addEventListener("click", startGame);
+      document.getElementById("backToTitleBtn").addEventListener("click", () => {
+        switchScreen("screenStart");
+        fetchRankings(document.getElementById("rankFilterSelect").value);
+      });
+
+      // 再再生ボタン
+      document.getElementById("replayBtn").addEventListener("click", () => {
+        speakCurrentNumber();
+        document.getElementById("answerInput").focus();
+      });
+
+      // 入力フィールド制御（3桁カンマ自動フォーマット＋カーソル位置維持）
+      const answerInput = document.getElementById("answerInput");
+
+      function applyFormattedInput(rawDigits, targetDigitCursor = null) {
+        const cleaned = rawDigits.replace(/[^0-9]/g, "");
+        const formatted = cleaned ? cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+        answerInput.value = formatted;
+
+        document.getElementById("typedLength").textContent = cleaned.length;
+        document.getElementById("formattedPreview").textContent = formatted || "---";
+
+        if (targetDigitCursor !== null && document.activeElement === answerInput) {
+          let newPos = 0;
+          let seenDigits = 0;
+          while (newPos < formatted.length && seenDigits < targetDigitCursor) {
+            if (formatted[newPos] >= "0" && formatted[newPos] <= "9") {
+              seenDigits++;
+            }
+            newPos++;
+          }
+          answerInput.setSelectionRange(newPos, newPos);
+        }
+      }
+
+      answerInput.addEventListener("input", () => {
+        const cursor = answerInput.selectionStart || 0;
+        const digitsBeforeCursor = answerInput.value.slice(0, cursor).replace(/[^0-9]/g, "").length;
+        applyFormattedInput(answerInput.value, digitsBeforeCursor);
+      });
+
+      // カンマの直後でBackspaceを押したときに手前の数字ごと消せるようにする
+      answerInput.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && answerInput.selectionStart === answerInput.selectionEnd) {
+          const pos = answerInput.selectionStart || 0;
+          if (pos > 0 && answerInput.value[pos - 1] === ",") {
+            e.preventDefault();
+            const digitsBefore = answerInput.value.slice(0, pos).replace(/[^0-9]/g, "").length;
+            const raw = answerInput.value.replace(/[^0-9]/g, "");
+            const nextRaw = raw.slice(0, Math.max(0, digitsBefore - 1)) + raw.slice(digitsBefore);
+            applyFormattedInput(nextRaw, Math.max(0, digitsBefore - 1));
+          }
+        }
+      });
+
+      // グローバルキーボード入力
+      document.addEventListener("keydown", (e) => {
+        const isPlaying = !document.getElementById("screenPlay").classList.contains("hidden");
+        if (!isPlaying || isTransitioning) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (e.key >= "0" && e.key <= "9") {
+          if (document.activeElement !== answerInput) {
+            e.preventDefault();
+            answerInput.focus();
+            const nextRaw = answerInput.value.replace(/[^0-9]/g, "") + e.key;
+            applyFormattedInput(nextRaw, nextRaw.length);
+          }
+          return;
+        }
+
+        if (e.key === "Backspace" || e.key === "Delete") {
+          if (document.activeElement !== answerInput) {
+            e.preventDefault();
+            answerInput.focus();
+            const nextRaw = answerInput.value.replace(/[^0-9]/g, "").slice(0, -1);
+            applyFormattedInput(nextRaw, nextRaw.length);
+          }
+          return;
+        }
+
+        if (e.key === "Escape") {
+          e.preventDefault();
+          applyFormattedInput("", 0);
+          answerInput.focus();
+          return;
+        }
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+          return;
+        }
+
+        if (e.key.toLowerCase() === "r" || e.key === " ") {
+          e.preventDefault();
+          speakCurrentNumber();
+          answerInput.focus();
+        }
+      });
+
+      // 画面内テンキー
+      document.querySelectorAll(".numpad-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (isTransitioning) return;
+          const nextRaw = answerInput.value.replace(/[^0-9]/g, "") + btn.dataset.key;
+          answerInput.focus();
+          applyFormattedInput(nextRaw, nextRaw.length);
+        });
+      });
+
+      document.getElementById("clearKeyBtn").addEventListener("click", () => {
+        if (isTransitioning) return;
+        answerInput.focus();
+        applyFormattedInput("", 0);
+      });
+
+      document.getElementById("submitAnswerBtn").addEventListener("click", submitAnswer);
+
+      // 初回ランキング読み込み
+      fetchRankings("all");
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

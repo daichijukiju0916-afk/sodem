@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  player_name: MyString
+  dialect_mode: MyString
+  correct_count: 1
+  max_digits: 1
+  avg_time_ms: 1
+
+two:
+  player_name: MyString
+  dialect_mode: MyString
+  correct_count: 1
+  max_digits: 1
+  avg_time_ms: 1
